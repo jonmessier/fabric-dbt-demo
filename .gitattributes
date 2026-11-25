@@ -1,0 +1,4 @@
+# Tutorial notebooks are committed without outputs (nbstripout; the filter is configured in .git/config by
+# .\tasks.ps1 tutorials). The rendered copies keep their outputs on purpose.
+tutorials/**/*.ipynb filter=nbstripout diff=ipynb
+tutorials/rendered/*.ipynb -filter -diff

@@ -34,3 +34,7 @@ docs/lineage/dbt_lineage.html
 
 # Office lock files (exist while a document is open)
 ~$*
+
+# Tutorial notebooks: local scratch (temp dbt project, unscrubbed papermill output)
+tutorials/.tmp/
+tutorials/.tmp_rendered/

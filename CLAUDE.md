@@ -39,6 +39,15 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 | Check your work after a model change | `dbt parse` then `dbt build -s <model>+` (or `-s state:modified+ --defer --state ..\prod-artifacts`) |
 | Reset demo to "act 1" | `.\tasks.ps1 reset -Env dev -Yes` (regenerates landing, reloads bronze, empties the dbt schemas, rebuilds) |
 | Deploy | `.\tasks.ps1 deploy -Env test` |
+| Tutorials: run locally, refresh rendered copies | `.\tasks.ps1 tutorials -Env dev` (`-Episode 01`; papermill on the `dbt-tutorial` kernel, scrubbed into `tutorials/rendered/`) |
+| Tutorials: deploy to Fabric | `.\tasks.ps1 tutorials-deploy -Env dev` (folder `Tutorials`; `-Run` runs the episodes through the job API) |
+
+## Tutorials (`tutorials/`)
+- Notebook series for the explainer videos; index and run instructions in `tutorials/README.md`. One notebook source runs in Fabric (Python notebook) and locally.
+- Every episode starts with `%run nb_tutorial_setup` **alone in its cell** (Fabric requirement, SPIKE item 25), then `stage("<nn>")`; the last cell is `cleanup()`. Markdown cell before every code cell; outputs under ~30 lines.
+- Helpers live in `tutorials/_tutorial.py` (pasted into the setup notebook on deploy; locally the `dbt-tutorial` kernel loads it as an IPython extension). Edit the file, never the Fabric copy. Setup pins must match `tutorials/requirements-tutorials.txt` (dbt pins = `requirements.txt`).
+- Builds go to the `ci` target with schema `tutorial` (`tutorial_ref`, `tutorial_silver`, `tutorial_gold`, ...), seeded by `dbt clone` from the real schemas. Planted changes are made in the temp copy only (`tutorials/.tmp/dbt` locally); never touch `dbt/` or the `dbt_lpb` item from a tutorial.
+- Notebooks are committed without outputs (nbstripout filter in `.gitattributes`); `tutorials/rendered/` holds the executed, scrubbed copies. Don't commit an unscrubbed notebook with outputs.
 
 ## dbt conventions
 - **Naming**: `stg_<system>__<entity>` (systems: `erp`, `prod`, `pos`, `dist`), `int_<description>`, `dim_<entity>`, `fct_<process>`, `snap_<source_entity>`, seeds `ref_<name>`.

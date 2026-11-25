@@ -1,0 +1,20 @@
+# Tutorial notebooks (tutorials/). Install into the existing .venv; this does not change the dbt pins:
+#     .\.venv\Scripts\python.exe -m pip install -r tutorials\requirements-tutorials.txt
+#
+# dbt: the same pins as requirements.txt (the Fabric dbt job runtime, docs/SPIKE.md item 1).
+dbt-core~=1.11.0
+dbt-fabric==1.10.0
+
+# Notebook libraries: the versions already in the Fabric Python notebook runtime (checked 2026-11-25,
+# Python 3.11), so the %pip install in nb_tutorial_setup is a no-op for them in Fabric.
+pandas==2.1.4
+numpy==1.26.4
+matplotlib==3.8.2
+networkx==3.6.1
+pygments==2.20.0
+
+# Local only: run the notebooks, render them, keep outputs out of git (not installed in Fabric).
+ipykernel==6.29.5
+papermill==2.6.0
+nbformat==5.10.4
+nbstripout==0.8.1

@@ -244,6 +244,10 @@ dbt-tutorial/
                              # is published from dbt/ by dbt_job.py (ADR 0001)
   dbt/                       # the project (§5)
   data/landing/              # generated files (gitignored except a small sample)
+  tutorials/                 # notebook series for the explainer videos: nb_tutorial_setup + _tutorial.py helpers,
+                             # one folder per episode, rendered/ copies with outputs. Builds into the ci target's
+                             # tutorial_* schemas (cloned from the real ones), never the pipeline's tables.
+                             # .\tasks.ps1 tutorials (local, papermill) / tutorials-deploy (Fabric folder Tutorials)
   docs/DESIGN.md  BRONZE.md (what staging expects in bronze)  DEMO_SCRIPT.md  ide-setup.md  SPIKE.md  decisions/ (ADRs)
 ```
 

@@ -35,6 +35,8 @@ param(
     [switch]$Force,
     [switch]$Export,
     [string]$Select,
+    [ValidateSet('01', '02')]
+    [string]$Episode,
     [ValidateSet('status', 'skus', 'excise', 'undo')]
     [string]$Fix = 'status'
 )
@@ -153,6 +155,13 @@ try {
     powerbi        Deploy the semantic model and report from powerbi\, then refresh the model
                    (-Export = pull the report edited in Fabric back into powerbi\)
     reset          Put the demo back to its starting state ("act 1"); needs -Yes
+
+  Tutorials (tutorials\README.md)
+    tutorials        Run the tutorial notebooks locally and write scrubbed copies with outputs to
+                     tutorials\rendered (-Episode 01|02 = one episode). Installs
+                     tutorials\requirements-tutorials.txt into .venv and registers the "dbt-tutorial" kernel
+    tutorials-deploy Upload nb_tutorial_setup and the episodes to the workspace folder "Tutorials"
+                     (-Run = also run the episodes in Fabric and report setup time and each step)
 
   Fabric (not built yet)
     identity       App registration, GitHub OIDC, tenant checks  (Phase 3)
@@ -287,6 +296,22 @@ Run again with -Yes to do it.
             } else {
                 Write-Host "Local dbt targets dev only. Rebuild $Environment with its pipeline or dbt job." -ForegroundColor Yellow
             }
+        }
+        'tutorials' {
+            & $VenvPython -c "import papermill, nbstripout, matplotlib, networkx" 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                & $VenvPython -m pip install -r (Join-Path $RepoRoot 'tutorials\requirements-tutorials.txt')
+                Assert-LastExit 'pip install tutorials\requirements-tutorials.txt'
+            }
+            $a = @('run', '--env', $Environment)
+            if ($Episode) { $a += @('--episode', $Episode) }
+            Invoke-Script 'tutorials.py' $a
+        }
+        'tutorials-deploy' {
+            $a = @('deploy', '--env', $Environment)
+            if ($Run) { $a += '--run' }
+            if ($Episode) { $a += @('--episode', $Episode) }
+            Invoke-Script 'tutorials.py' $a
         }
         'deploy'   { Write-NotYet 'Phase 7' 'scripts\deploy.py' }
         'teardown' { Write-NotYet 'Phase 7' 'scripts\teardown.py' }
