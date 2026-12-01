@@ -714,6 +714,24 @@ def stage(episode: str) -> None:
             backup.write_bytes(original)
         seed.write_bytes(b"".join(kept))
         print(f"stage 02: removed '{XREF_ROW}' from {XREF_SEED} (temp copy only)")
+    elif episode == "03":
+        # Act 1 state: no Cranberry Bog Sour codes for Northland or Hawkeye (the rows demo_fix.py skus adds).
+        seed = PROJECT / XREF_SEED
+        original = seed.read_bytes()
+        lines = original.splitlines(keepends=True)
+
+        def planted(line: bytes) -> bool:
+            parts = line.strip().split(b",")
+            return len(parts) == 3 and parts[0] in (b"NORTHLAND", b"HAWKEYE") and parts[2].startswith(b"CBS-")
+
+        kept = [line for line in lines if not planted(line)]
+        backup = TMP / "staged" / XREF_SEED          # outside the project, so dbt never sees it
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        if not backup.exists():
+            backup.write_bytes(original)
+        seed.write_bytes(b"".join(kept))
+        print(f"stage 03: removed {len(lines) - len(kept)} Northland/Hawkeye CBS- rows from {XREF_SEED} "
+              "(temp copy only)")
     else:
         print(f"stage {episode}: nothing to change; the temp project matches the source")
     _LOG.append({"call": f"stage({episode})", "seconds": 0})
@@ -728,6 +746,12 @@ def unstage(episode: str) -> None:
             (PROJECT / XREF_SEED).write_bytes(backup.read_bytes())
             backup.unlink()
         print(f"unstage 02: '{XREF_ROW}' is back in {XREF_SEED} (temp copy)")
+    elif episode == "03":
+        backup = TMP / "staged" / XREF_SEED
+        if backup.exists():
+            (PROJECT / XREF_SEED).write_bytes(backup.read_bytes())
+            backup.unlink()
+        print(f"unstage 03: {XREF_SEED} is back the way setup copied it (temp copy)")
     _LOG.append({"call": f"unstage({episode})", "seconds": 0})
 
 
