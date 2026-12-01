@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "LPB Analytics"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "97890ee5-685f-843d-4182-1f400f182b6b"
+  }
+}

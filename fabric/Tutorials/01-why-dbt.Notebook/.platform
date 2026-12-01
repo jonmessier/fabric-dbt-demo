@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "01-why-dbt"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "773e3b24-42e6-b433-4d23-5b011a870576"
+  }
+}

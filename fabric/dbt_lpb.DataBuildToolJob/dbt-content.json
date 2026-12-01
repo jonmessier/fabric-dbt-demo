@@ -1,0 +1,29 @@
+{
+  "project": {
+    "projectType": "OneLake",
+    "folderPath": "dbt"
+  },
+  "profile": {
+    "profileType": "DataWarehouse",
+    "schema": "dbo",
+    "externalReferences": {},
+    "connectionSettings": {
+      "name": "wh_analytics",
+      "properties": {
+        "type": "DataWarehouse",
+        "typeProperties": {
+          "workspaceId": "2420777c-ad4d-4fc6-8e2e-274c4e272a4a",
+          "artifactId": "340a692f-c690-4c17-befc-ff5892b4035b",
+          "endPoint": "6bnwsqef52dudfnc5vimtrywtu-pr3sajcnvxde7droe5ge4jzkji.datawarehouse.fabric.microsoft.com"
+        }
+      }
+    }
+  },
+  "command": {
+    "operation": "build",
+    "arguments": {
+      "exclude": "",
+      "threads": 4
+    }
+  }
+}
