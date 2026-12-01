@@ -1,6 +1,6 @@
 # ADR 0002: The repo is the source of truth; no Fabric Git sync
 
-**Status:** accepted · **Date:** 2026-12-01 · **Supersedes:** DESIGN v0.5, which planned Fabric Git sync for `LPB-Data-Dev` (folder `fabric/` on `main`), and the Git sync note in ADR 0001's consequences
+**Status:** superseded by [ADR 0003](0003-git-sync-sandbox-branch.md) (2026-12-01): `main` is still deployed from the repo and Dev is still never Git-synced, but a separate sandbox workspace now syncs with branch `ws/sandbox`, and `fabric/` is back as the single source for notebooks, the pipeline and the Power BI items · **Date:** 2026-12-01 · **Supersedes:** DESIGN v0.5, which planned Fabric Git sync for `LPB-Data-Dev` (folder `fabric/` on `main`), and the Git sync note in ADR 0001's consequences
 
 ## Context
 

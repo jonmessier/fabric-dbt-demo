@@ -1,6 +1,6 @@
 # ADR 0003: `main` is deployed; a sandbox workspace syncs with a branch
 
-**Status:** accepted, build not started · **Date:** 2026-12-01 · **Supersedes:** ADR 0002 (no Fabric Git sync at all)
+**Status:** accepted, built 2026-12-01 (spike: docs/SPIKE.md items 26-29; `scripts/deploy.py`; Dev deployed from `fabric/`) · **Date:** 2026-12-01 · **Supersedes:** ADR 0002 (no Fabric Git sync at all)
 
 ## Context
 
@@ -78,6 +78,11 @@ into git or the pipeline. The GitHub token for the sandbox's connection lives on
    workspace ID) to the deployed notebooks automatically?
 4. Notebook `notebook-content.py` as committed by Fabric vs. the current `notebooks/*.py`: same format? Diff
    after moving, so the first sandbox commit shows only ID changes.
+
+**Results (2026-12-01, `docs/SPIKE.md` items 26–29):** 1 and 3 work, so no post-step patches the pipeline.
+2: the connection belongs to an identity, not a workspace; `parameter.yml` takes it from `$ENV:LPB_DBT_CONNECTION_ID`,
+which `deploy.py` sets by name (or from the deployed pipeline). 4: same format, but a blank line in a markdown
+cell must be `# `; the files in `fabric/` round-trip through Fabric with only ID changes.
 
 ## Consequences
 - One source per item; Dev, Test and Prod are reproducible from `main`.

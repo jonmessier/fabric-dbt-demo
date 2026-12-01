@@ -1,6 +1,6 @@
 # Bronze contract
 
-What the staging models expect to find in `lh_bronze`. The ingest notebook (`notebooks/nb_ingest_bronze.py`)
+What the staging models expect to find in `lh_bronze`. The ingest notebook (`fabric/nb_ingest_bronze.Notebook/notebook-content.py`)
 produces exactly this; the dbt sources in `dbt/models/staging/*/_*__sources.yml` read it.
 
 ## Rules
