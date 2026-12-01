@@ -241,8 +241,8 @@ def check_pins() -> list[str]:
 
 
 def to_fabric_source(path: Path, inline_helpers: bool = False) -> str:
-    """An .ipynb as a Fabric Python notebook in the git source format (the format scripts/load_bronze.py
-    deploys). For the setup notebook, the `from _tutorial import *` cell gets the helpers' code."""
+    """An .ipynb as a Fabric Python notebook in the git source format (the format of
+    fabric/*.Notebook/notebook-content.py). For the setup notebook, the `from _tutorial import *` cell gets the helpers' code."""
     nb = json.loads(path.read_text(encoding="utf-8"))
     meta = {"kernel_info": {"name": "jupyter", "jupyter_kernel_name": "python3.11"}, "dependencies": {}}
     parts = ["# Fabric notebook source\n", "# METADATA ********************\n",

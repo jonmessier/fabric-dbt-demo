@@ -126,39 +126,39 @@ def main() -> None:
     args = ap.parse_args()
 
     cfg = env_config(args.env)
-    steps: dict = {}
-    summary: dict = {"ok": False, "env": args.env, "workspace": cfg["workspace"], "steps": steps}
+    summary: dict = {"ok": False, "env": args.env, "workspace": cfg["workspace"]}
     try:
-        dotenv = read_env_file()
-        if args.capacity and args.capacity != dotenv.get("FABRIC_CAPACITY_NAME"):
-            set_env_value("FABRIC_CAPACITY_NAME", args.capacity)
-            steps["env_capacity"] = "written"
-        capacity_name = args.capacity or dotenv.get("FABRIC_CAPACITY_NAME")
-
-        tokens = TokenCache()
-        client = FabricClient(tokens)
-        capacity = resolve_capacity(client, capacity_name)
-        summary["capacity"] = capacity["displayName"]
-
-        ws = ensure_workspace(client, cfg["workspace"], capacity, steps)
-        ensure_lakehouse(client, ws["id"], cfg["items"]["lakehouse"], steps)
-        wh = ensure_warehouse(client, ws["id"], cfg["items"]["warehouse"], steps)
-        endpoint = wh["properties"]["connectionString"]
-        summary["sql_endpoint"] = endpoint
-
-        steps["schemas"] = ensure_schemas(endpoint, cfg["items"]["warehouse"],
-                                          cfg["warehouse_schemas"], tokens)
-
-        if args.env == "dev":
-            changed = set_env_value("FABRIC_SQL_ENDPOINT", endpoint)
-            steps["env_sql_endpoint"] = "written" if changed else "unchanged"
-            if not dotenv.get("FABRIC_TENANT_ID"):
-                set_env_value("FABRIC_TENANT_ID", tokens.tenant_id())
-                steps["env_tenant_id"] = "written"
+        summary.update(provision(cfg, TokenCache(), args.capacity))
         summary["ok"] = True
     except FabricError as e:
         summary["error"] = str(e)
     finish(summary)
+
+
+def provision(cfg: dict, tokens: TokenCache, capacity_arg: str | None = None) -> dict:
+    """Create whatever is missing for one environment (also step 1 of scripts/deploy.py).
+    Returns {"steps", "capacity", "sql_endpoint", "workspace_id"}; raises FabricError."""
+    steps: dict = {}
+    dotenv = read_env_file()
+    if capacity_arg and capacity_arg != dotenv.get("FABRIC_CAPACITY_NAME"):
+        set_env_value("FABRIC_CAPACITY_NAME", capacity_arg)
+        steps["env_capacity"] = "written"
+    client = FabricClient(tokens)
+    capacity = resolve_capacity(client, capacity_arg or dotenv.get("FABRIC_CAPACITY_NAME"))
+
+    ws = ensure_workspace(client, cfg["workspace"], capacity, steps)
+    ensure_lakehouse(client, ws["id"], cfg["items"]["lakehouse"], steps)
+    wh = ensure_warehouse(client, ws["id"], cfg["items"]["warehouse"], steps)
+    endpoint = wh["properties"]["connectionString"]
+    steps["schemas"] = ensure_schemas(endpoint, cfg["items"]["warehouse"], cfg["warehouse_schemas"], tokens)
+
+    if cfg["env"] == "dev":
+        changed = set_env_value("FABRIC_SQL_ENDPOINT", endpoint)
+        steps["env_sql_endpoint"] = "written" if changed else "unchanged"
+        if not dotenv.get("FABRIC_TENANT_ID"):
+            set_env_value("FABRIC_TENANT_ID", tokens.tenant_id())
+            steps["env_tenant_id"] = "written"
+    return {"steps": steps, "capacity": capacity["displayName"], "sql_endpoint": endpoint, "workspace_id": ws["id"]}
 
 
 if __name__ == "__main__":

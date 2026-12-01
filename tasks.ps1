@@ -20,7 +20,7 @@ param(
     [string]$Task = 'help',
 
     [Alias('Env')]
-    [ValidateSet('dev', 'test', 'prod')]
+    [ValidateSet('dev', 'sandbox', 'test', 'prod')]
     [string]$Environment = 'dev',
 
     [int]$Days = 1,
@@ -33,7 +33,6 @@ param(
     [switch]$Yes,
     [switch]$WriteSeeds,
     [switch]$Force,
-    [switch]$Export,
     [string]$Select,
     [ValidateSet('01', '02')]
     [string]$Episode,
@@ -117,7 +116,7 @@ try {
         'help' {
             Write-Host @"
 
-  Larkspur & Pine demo tasks        usage: .\tasks.ps1 <task> [-Env dev|test|prod]
+  Larkspur & Pine demo tasks        usage: .\tasks.ps1 <task> [-Env dev|sandbox|test|prod]
 
   Local
     prereqs        Check tools, sign-in and .env
@@ -143,17 +142,18 @@ try {
                    (dbt parse first if there is no manifest)
 
   Fabric
-    setup          Create workspace, lakehouse, warehouse, schemas; writes FABRIC_SQL_ENDPOINT
+    deploy         Deploy the environment from the repo (scripts\deploy.py, ADR 0003): setup, dbt job,
+                   then fabric\ (notebooks, pl_daily_load, semantic model, report) with fabric-cicd,
+                   Teams webhook copy and model refresh. -Env prod also needs -Yes.
+                   -Env sandbox: fabric\ only until LPB-Data-Sandbox is connected to Git (ws/sandbox)
+    setup          Create workspace, lakehouse, warehouse, schemas only; writes FABRIC_SQL_ENDPOINT
                    (-Capacity "<name>" saves the capacity to .env on first run)
-    bronze         Upload data\landing to lh_bronze, deploy and run nb_ingest_bronze
+    bronze         Upload data\landing to lh_bronze and run nb_ingest_bronze
                    (-ReloadAll = rebuild every bronze table, -SkipUpload = notebook only)
-    dbt-job        Publish dbt\ as the Fabric dbt job dbt_lpb (dbt build, all nodes)
+    dbt-job        Publish dbt\ as the Fabric dbt job dbt_lpb only (dbt build, all nodes)
                    (-Run = also run it in Fabric and print its dbt version and results)
-    pipeline       Deploy nb_ingest_bronze, nb_dbt_freshness, nb_dbt_alert and pl_daily_load
-                   (-Run = upload new landing files, run the pipeline, print each activity)
-                   TEAMS_WEBHOOK_URL in .env = where the alert posts; empty = dry run
-    powerbi        Deploy the semantic model and report from powerbi\, then refresh the model
-                   (-Export = pull the report edited in Fabric back into powerbi\)
+    pipeline       Copy the Teams webhook URL; -Run = upload new landing files, run pl_daily_load and
+                   print each activity. TEAMS_WEBHOOK_URL in .env = where the alert posts; empty = dry run
     reset          Put the demo back to its starting state ("act 1"); needs -Yes
 
   Tutorials (tutorials\README.md)
@@ -165,7 +165,6 @@ try {
 
   Fabric (not built yet)
     identity       App registration, GitHub OIDC, tenant checks  (Phase 3)
-    deploy         Publish to test/prod with fabric-cicd         (Phase 7)
     teardown       Delete a workspace                            (Phase 7)
 
 "@
@@ -259,11 +258,6 @@ try {
             if ($Run) { $a += '--run' }
             Invoke-Script 'dbt_job.py' $a
         }
-        'powerbi' {
-            $a = @('--env', $Environment)
-            if ($Export) { $a += '--export' }
-            Invoke-Script 'powerbi.py' $a
-        }
         'reset' {
             if (-not $Yes) {
                 Write-Host @"
@@ -313,7 +307,12 @@ Run again with -Yes to do it.
             if ($Episode) { $a += @('--episode', $Episode) }
             Invoke-Script 'tutorials.py' $a
         }
-        'deploy'   { Write-NotYet 'Phase 7' 'scripts\deploy.py' }
+        'deploy' {
+            $a = @('--env', $Environment)
+            if ($Capacity) { $a += @('--capacity', $Capacity) }
+            if ($Environment -eq 'prod' -and $Yes) { $a += '--allow-prod' }
+            Invoke-Script 'deploy.py' $a
+        }
         'teardown' { Write-NotYet 'Phase 7' 'scripts\teardown.py' }
         default {
             Write-Host "Unknown task '$Task'. Run .\tasks.ps1 help" -ForegroundColor Red

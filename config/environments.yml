@@ -16,13 +16,25 @@ landing_path: Files/landing          # inside lh_bronze
 environments:
   dev:
     workspace: LPB-Data-Dev
-    git_sync: false                  # never git-synced: the repo deploys every workspace (ADR 0002)
+    git_sync: false                  # never git-synced: deployed from main by scripts/deploy.py (ADR 0003)
+  sandbox:
+    workspace: LPB-Data-Sandbox
+    git_sync: true                   # the one Git-connected workspace: edit in Fabric, commit to ws/sandbox,
+    git_branch: ws/sandbox           # promote by PR to main (ADR 0003). scripts/deploy.py builds it first.
+    git_directory: fabric
   test:
     workspace: LPB-Data-Test
     git_sync: false                  # deployed by scripts/deploy.py (fabric-cicd)
   prod:
     workspace: LPB-Data-Prod
     git_sync: false
+
+# GitHub repo the sandbox syncs with (scripts/connect_git.py). connection = the Fabric connection
+# (type GitHubSourceControl) that holds the GitHub token; the token itself is never in git.
+github:
+  owner: jonmessier
+  repo: fabric-dbt-demo
+  connection: gh-jm-fabric-dbt-demo
 
 identity:
   app_registration: app-lpb-fabric-cicd
