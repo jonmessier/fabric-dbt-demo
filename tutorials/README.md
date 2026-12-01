@@ -6,8 +6,8 @@ dbt project the nightly pipeline runs.
 
 | # | Episode | Remember | Video | Notebook | With outputs |
 |---|---|---|---|---|---|
-| 01 | [Why dbt?](01-why-dbt/README.md) | Every model is a `SELECT`; `ref()` draws the map | *(link coming soon)* | [01-why-dbt.ipynb](01-why-dbt/01-why-dbt.ipynb) | [rendered](rendered/01-why-dbt.ipynb) |
-| 02 | [Build only what you need](02-build-only-what-you-need/README.md) | `dbt build -s my_model+` | *(link coming soon)* | [02-build-only-what-you-need.ipynb](02-build-only-what-you-need/02-build-only-what-you-need.ipynb) | [rendered](rendered/02-build-only-what-you-need.ipynb) |
+| 01 | [Why dbt?](01-why-dbt/README.md) | Every model is a `SELECT`; `ref()` draws the map | [**▶ Watch**](https://youtu.be/DCbHedoZBss)| [01-why-dbt.ipynb](01-why-dbt/01-why-dbt.ipynb) | [rendered](rendered/01-why-dbt.ipynb) |
+| 02 | [Build only what you need](02-build-only-what-you-need/README.md) | `dbt build -s my_model+` | **▶ Watch**(https://youtu.be/974_zCQQJgY)  | [02-build-only-what-you-need.ipynb](02-build-only-what-you-need/02-build-only-what-you-need.ipynb) | [rendered](rendered/02-build-only-what-you-need.ipynb) |
 | 03 | *(coming soon)* | | | | |
 | 04 | *(coming soon)* | | | | |
 

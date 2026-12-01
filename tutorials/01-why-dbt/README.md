@@ -1,6 +1,6 @@
 # 01 · Why dbt?
 
-📺 Video: *(link coming soon)* · Notebook: [01-why-dbt.ipynb](01-why-dbt.ipynb) · With outputs:
+📺 Video:  [Why dbt? on YouTube](https://youtu.be/DCbHedoZBss)· Notebook: [01-why-dbt.ipynb](01-why-dbt.ipynb) · With outputs:
 [rendered/01-why-dbt.ipynb](../rendered/01-why-dbt.ipynb)
 
 **The one thing to remember:** every dbt model is just a `SELECT`. `source()` and `ref()` inside those

@@ -1,6 +1,6 @@
 # 02 · Build only what you need
 
-📺 Video: *(link coming soon)* · Notebook: [02-build-only-what-you-need.ipynb](02-build-only-what-you-need.ipynb)
+📺 Video: [Build only what you need on YouTube](https://youtu.be/974_zCQQJgY) · Notebook: [02-build-only-what-you-need.ipynb](02-build-only-what-you-need.ipynb)
 · With outputs: [rendered/02-build-only-what-you-need.ipynb](../rendered/02-build-only-what-you-need.ipynb)
 
 **The one command to remember:**
