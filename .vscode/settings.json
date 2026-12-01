@@ -64,5 +64,6 @@
     "**/target": true,
     "**/dbt_packages": true,
     "**/logs": true
-  }
+  },
+  "python.terminal.useEnvFile": true
 }

@@ -16,7 +16,8 @@ landing_path: Files/landing          # inside lh_bronze
 environments:
   dev:
     workspace: LPB-Data-Dev
-    git_sync: true                   # synced to main, folder fabric/
+    git_sync: true                   # synced to main, folder fabric/ (scripts/connect_git.py)
+    git_branch: main
     git_directory: fabric
   test:
     workspace: LPB-Data-Test
@@ -25,7 +26,12 @@ environments:
     workspace: LPB-Data-Prod
     git_sync: false
 
+github:                              # Fabric Git sync target (scripts/connect_git.py)
+  owner: jonmessier
+  repo: fabric-dbt-demo
+  connection: conn-lpb-github        # Fabric connection holding the GitHub token
+
 identity:
   app_registration: app-lpb-fabric-cicd
   security_group: sg-lpb-fabric-automation
-  github_repo: JMFultonAnalytics/dbt-tutorial
+  github_repo: jonmessier/fabric-dbt-demo
