@@ -1,4 +1,4 @@
-# CLAUDE.md: Larkspur & Pine dbt-on-Fabric demo
+﻿# CLAUDE.md: Larkspur & Pine dbt-on-Fabric demo
 
 Read `docs/DESIGN.md` before making structural changes. It is the source of truth for architecture, naming, and phase plan. If something you're asked to do conflicts with it, say so and propose a design update rather than silently diverging.
 
@@ -82,6 +82,6 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 - Do run `dbt parse` after editing YAML and build the smallest selection that proves the change.
 - Do update `docs/DESIGN.md` (and add an ADR in `docs/decisions/`) when a design decision changes.
 - Do record spike findings in `docs/SPIKE.md`.
-- Remotes: `personal` = github.com/jonmessier/fabric-dbt-demo (private; `main` tracks it). `fulton` = the original JMFultonAnalytics/dbt-tutorial template: never push there. Commit freely on a branch, but `git push` only when the user asks. Fabric Git sync and GitHub Actions are still not set up; ask before adding either.
+- Remotes: `personal` = github.com/jonmessier/fabric-dbt-demo (public; `main` tracks it). `fulton` = the original JMFultonAnalytics/dbt-tutorial template: never push there. Commit freely on a branch, but `git push` only when the user asks. Fabric Git sync: `LPB-Data-Dev` syncs to `main`, folder `fabric/`, via `.\tasks.ps1 git-sync` (`scripts/connect_git.py`; GitHub token held in the Fabric connection `conn-lpb-github`). Fabric commits straight to `main` on GitHub, so `git pull personal main` before branching. GitHub Actions are still not set up; ask before adding them.
 - Don't run anything against `LPB-Data-Prod` unless explicitly asked.
 - Don't edit files under `fabric/` by hand unless the task is about Fabric item definitions; they are synced from the Dev workspace.
