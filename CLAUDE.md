@@ -8,7 +8,7 @@ A demonstration of dbt on Microsoft Fabric built like a real client engagement, 
 - **Silver**: Warehouse `wh_analytics`, schemas `ref` (seeds), `silver` (stg_/int_), `snapshots`. Built by dbt.
 - **Gold**: Warehouse `wh_analytics.gold`, star schema (dim_/fct_), contracts enforced. Built by dbt. A semantic model reads only Gold.
 - **Audit**: `wh_analytics.audit`, stored test failures + `dbt_run_log`.
-- Environments: workspaces `LPB-Data-Dev|Test|Prod`. Dev is git-synced; Test/Prod are deployed only by `scripts/deploy.py` (fabric-cicd).
+- Environments: workspaces `LPB-Data-Dev|Test|Prod`. The repo is the only source of truth: the scripts deploy every workspace, Dev included, and Fabric Git sync is not used (ADR 0002). Test/Prod are deployed only by `scripts/deploy.py` (fabric-cicd).
 
 ## Environment
 - Windows, PowerShell, Python 3.11 venv at `.venv` (dbt-fabric only; versions pinned in `requirements.txt` to match the Fabric dbt job runtime: dbt-core 1.11, dbt-fabric 1.10.0). ODBC Driver 18 for SQL Server is required (dbt-fabric 1.10 uses pyodbc).
@@ -82,6 +82,6 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 - Do run `dbt parse` after editing YAML and build the smallest selection that proves the change.
 - Do update `docs/DESIGN.md` (and add an ADR in `docs/decisions/`) when a design decision changes.
 - Do record spike findings in `docs/SPIKE.md`.
-- Remotes: `personal` = github.com/jonmessier/fabric-dbt-demo (public; `main` tracks it). `fulton` = the original JMFultonAnalytics/dbt-tutorial template: never push there. Commit freely on a branch, but `git push` only when the user asks. Fabric Git sync: `LPB-Data-Dev` syncs to `main`, folder `fabric/`, via `.\tasks.ps1 git-sync` (`scripts/connect_git.py`; GitHub token held in the Fabric connection `conn-lpb-github`). Fabric commits straight to `main` on GitHub, so `git pull personal main` before branching. GitHub Actions are still not set up; ask before adding them.
+- Remotes: `personal` = github.com/jonmessier/fabric-dbt-demo (public; `main` tracks it). `fulton` = the original JMFultonAnalytics/dbt-tutorial template: never push there. Commit freely on a branch, but `git push` only when the user asks. Don't connect any workspace to Git or commit Fabric-exported item definitions (ADR 0002). GitHub Actions are still not set up; ask before adding them.
 - Don't run anything against `LPB-Data-Prod` unless explicitly asked.
-- Don't edit files under `fabric/` by hand unless the task is about Fabric item definitions; they are synced from the Dev workspace.
+- Change Fabric items in the repo (`notebooks/`, `dbt/`, `powerbi/`, `scripts/`) and redeploy with `.\tasks.ps1`; edits made in the Fabric UI are overwritten by the next deploy. Exception: report styling done in the browser comes back through `.\tasks.ps1 powerbi -Export` and is committed from the repo.

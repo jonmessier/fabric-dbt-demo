@@ -38,10 +38,7 @@ param(
     [ValidateSet('01', '02')]
     [string]$Episode,
     [ValidateSet('status', 'skus', 'excise', 'undo')]
-    [string]$Fix = 'status',
-    [ValidateSet('connect', 'status', 'commit', 'pull')]
-    [string]$GitAction = 'status',
-    [string]$Message
+    [string]$Fix = 'status'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -158,11 +155,6 @@ try {
     powerbi        Deploy the semantic model and report from powerbi\, then refresh the model
                    (-Export = pull the report edited in Fabric back into powerbi\)
     reset          Put the demo back to its starting state ("act 1"); needs -Yes
-    git-sync       Fabric Git sync of the Dev workspace with GitHub (folder fabric\ on main)
-                   -GitAction connect = one time: connect and first commit (needs GITHUB_PAT in .env once)
-                   -GitAction status  = list differences (default)
-                   -GitAction commit  = workspace -> GitHub (-Message "...")
-                   -GitAction pull    = GitHub -> workspace
 
   Tutorials (tutorials\README.md)
     tutorials        Run the tutorial notebooks locally and write scrubbed copies with outputs to
@@ -248,14 +240,6 @@ try {
             $a = @('--env', $Environment)
             if ($Capacity) { $a += @('--capacity', $Capacity) }
             Invoke-Script 'provision.py' $a
-        }
-        'git-sync' {
-            $a = @($GitAction, '--env', $Environment)
-            if ($Message) { $a += @('--message', $Message) }
-            Invoke-Script 'connect_git.py' $a
-            if ($GitAction -in @('connect', 'commit')) {
-                Write-Host "Fabric committed to GitHub. Bring it into this clone with: git pull personal main" -ForegroundColor Yellow
-            }
         }
         'identity' { Write-NotYet 'Phase 3' 'scripts\setup_identity.ps1' }
         'bronze' {

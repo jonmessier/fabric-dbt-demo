@@ -16,20 +16,13 @@ landing_path: Files/landing          # inside lh_bronze
 environments:
   dev:
     workspace: LPB-Data-Dev
-    git_sync: true                   # synced to main, folder fabric/ (scripts/connect_git.py)
-    git_branch: main
-    git_directory: fabric
+    git_sync: false                  # never git-synced: the repo deploys every workspace (ADR 0002)
   test:
     workspace: LPB-Data-Test
     git_sync: false                  # deployed by scripts/deploy.py (fabric-cicd)
   prod:
     workspace: LPB-Data-Prod
     git_sync: false
-
-github:                              # Fabric Git sync target (scripts/connect_git.py)
-  owner: jonmessier
-  repo: fabric-dbt-demo
-  connection: conn-lpb-github        # Fabric connection holding the GitHub token
 
 identity:
   app_registration: app-lpb-fabric-cicd

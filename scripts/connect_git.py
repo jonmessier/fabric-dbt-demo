@@ -153,6 +153,19 @@ def pull(client: FabricClient, ws_id: str, remote_hash: str, workspace_head: str
     client.request("POST", f"workspaces/{ws_id}/git/updateFromGit", json_body=body)
 
 
+def _connect(client: FabricClient, ws_id: str, git: dict, conn_id: str) -> None:
+    client.request("POST", f"workspaces/{ws_id}/git/connect", lro=False, json_body={
+        "gitProviderDetails": {
+            "gitProviderType": "GitHub",
+            "ownerName": git["owner"],
+            "repositoryName": git["repo"],
+            "branchName": git["branch"],
+            "directoryName": git["directory"],
+        },
+        "myGitCredentials": {"source": "ConfiguredConnection", "connectionId": conn_id},
+    })
+
+
 # --------------------------------------------------------------------------- commands
 
 def cmd_connect(client: FabricClient, ws: dict, git: dict, message: str, steps: dict) -> None:
@@ -176,16 +189,16 @@ def cmd_connect(client: FabricClient, ws: dict, git: dict, message: str, steps: 
         conn_id = ensure_connection(client, git, steps)
         log(f"Connecting {ws['displayName']} to {git['owner']}/{git['repo']} "
             f"branch {git['branch']} folder {git['directory']}/")
-        client.request("POST", f"workspaces/{ws_id}/git/connect", lro=False, json_body={
-            "gitProviderDetails": {
-                "gitProviderType": "GitHub",
-                "ownerName": git["owner"],
-                "repositoryName": git["repo"],
-                "branchName": git["branch"],
-                "directoryName": git["directory"],
-            },
-            "myGitCredentials": {"source": "ConfiguredConnection", "connectionId": conn_id},
-        })
+        try:
+            _connect(client, ws_id, git, conn_id)
+        except FabricError as exc:
+            if "GitProviderResourceNotFound" in str(exc):
+                raise FabricError(
+                    f"GitHub can't find {git['owner']}/{git['repo']} branch '{git['branch']}' folder "
+                    f"'{git['directory']}/' with the token in connection '{git['connection']}'. Check: the "
+                    f"folder exists on that branch on GitHub (git ignores empty folders; fabric/README.md "
+                    f"keeps it), the branch is pushed, and the token can read the repository.") from exc
+            raise
         steps["git_connect"] = "connected"
         state = "Connected"
 
