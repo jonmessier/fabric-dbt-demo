@@ -22,7 +22,7 @@ import argparse
 import json
 import uuid
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
                            finish, log, sql_connect)
 from load_bronze import (NOTEBOOK_SRC, deploy_notebook, notebook_source, run_notebook,
                          sync_sql_endpoint, upload_landing)
@@ -67,7 +67,7 @@ def drop_warehouse_objects(server: str, database: str, schemas: list[str], token
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--confirm", action="store_true", help="required: this deletes data")
     ap.add_argument("--allow-prod", action="store_true", help="required as well for --env prod")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds to wait for the notebook")

@@ -36,7 +36,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
                            finish, log, read_env_file)
 from load_bronze import NOTEBOOK_SRC, deploy_notebook, notebook_source, upload_landing
 
@@ -236,7 +236,7 @@ def activity_runs(client: FabricClient, ws_id: str, run_id: str) -> list[dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--run", action="store_true", help="run the pipeline after deploying it, and wait")
     ap.add_argument("--skip-upload", action="store_true", help="with --run: don't upload data/landing first")
     ap.add_argument("--timeout", type=int, default=3600, help="seconds to wait for the run")

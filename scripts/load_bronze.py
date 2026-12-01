@@ -23,7 +23,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
                            finish, log)
 
 LANDING_DIR = REPO_ROOT / "data" / "landing"
@@ -132,7 +132,7 @@ def sync_sql_endpoint(client: FabricClient, ws_id: str, lakehouse_id: str) -> di
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--reload-all", action="store_true", help="drop and reload every bronze table")
     ap.add_argument("--skip-upload", action="store_true", help="don't upload data/landing")
     ap.add_argument("--no-run", action="store_true", help="upload and deploy the notebook, don't run it")

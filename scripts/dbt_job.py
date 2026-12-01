@@ -34,7 +34,7 @@ import collections
 import json
 import time
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
                            finish, log)
 
 DBT_DIR = REPO_ROOT / "dbt"
@@ -155,7 +155,7 @@ def read_run_output(lake: OneLake, job_id: str, instance_id: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--operation", default="build", choices=OPERATIONS)
     ap.add_argument("--select", default="", help="dbt --select (default: everything, like selector nightly)")
     ap.add_argument("--exclude", default="", help="dbt --exclude")

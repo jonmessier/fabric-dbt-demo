@@ -20,7 +20,7 @@ from __future__ import annotations
 import argparse
 import time
 
-from fabric_common import (FabricClient, FabricError, TokenCache, env_config, finish, log,
+from fabric_common import (ENVIRONMENTS, FabricClient, FabricError, TokenCache, env_config, finish, log,
                            read_env_file, set_env_value, sql_connect)
 
 
@@ -121,7 +121,7 @@ def ensure_schemas(server: str, database: str, schemas: list[str], tokens: Token
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--capacity", help="capacity display name; saved to .env as FABRIC_CAPACITY_NAME")
     args = ap.parse_args()
 

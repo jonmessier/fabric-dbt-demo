@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import argparse
 
-from fabric_common import FabricClient, FabricError, env_config, finish, log, read_env_file
+from fabric_common import ENVIRONMENTS, FabricClient, FabricError, env_config, finish, log, read_env_file
 
 FALLBACK_CREATION_METHOD = "GitHubSourceControl.Contents"
 
@@ -227,7 +227,7 @@ def cmd_connect(client: FabricClient, ws: dict, git: dict, message: str, steps: 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["connect", "status", "commit", "pull"])
-    ap.add_argument("--env", default="dev", choices=["dev", "test", "prod"])
+    ap.add_argument("--env", default="dev", choices=ENVIRONMENTS)
     ap.add_argument("--message", default=None, help="commit message (commit / first sync)")
     args = ap.parse_args()
 

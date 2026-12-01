@@ -33,7 +33,7 @@ import shutil
 import time
 from pathlib import Path
 
-from fabric_common import REPO_ROOT, FabricClient, FabricError, TokenCache, env_config, finish, log
+from fabric_common import ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, TokenCache, env_config, finish, log
 
 POWERBI_DIR = REPO_ROOT / "powerbi"
 MODEL_NAME = "LPB Analytics"
@@ -145,7 +145,7 @@ def export_report(client: FabricClient, ws_id: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--skip-refresh", action="store_true", help="don't refresh (frame) the model after deploying")
     ap.add_argument("--export", action="store_true",
                     help="download the report from Fabric into powerbi/ instead of deploying")
