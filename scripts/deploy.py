@@ -20,6 +20,7 @@ Guards:
   * An environment with git_sync: false (Dev, Test, Prod) must not be connected to Git; the deploy stops
     if it is. The sandbox (git_sync: true) gets step 3 only while it is not connected yet (its first build).
     Once connected, its fabric/ items come from Git (Source control > Update), and the deploy skips step 3.
+  * A running notebook, pipeline or dbt job stops the deploy before step 2 (no definition swapped under a run).
   * prod needs --allow-prod.
 
 The pipeline's dbt activity needs a tenant-level DataBuildToolJob connection (docs/SPIKE.md item 27). It is
@@ -135,6 +136,19 @@ def dbt_connection_id(client: FabricClient, cfg: dict, ws_id: str) -> tuple[str,
                       f"environments.{cfg['env']}.dbt_connection in config/environments.yml")
 
 
+def running_items(client: FabricClient, ws_id: str) -> list[str]:
+    """Notebooks, pipelines and dbt jobs with a job NotStarted or InProgress. Replacing a definition under a
+    running job is unsafe (a pipeline run picks up half-deployed items), and fabric-cicd doesn't check."""
+    running = []
+    for item in client.list(f"workspaces/{ws_id}/items"):
+        if item["type"] not in ("Notebook", "DataPipeline", "DataBuildToolJob"):
+            continue
+        jobs = client.request("GET", f"workspaces/{ws_id}/items/{item['id']}/jobs/instances", lro=False)
+        if any(j.get("status") in ("NotStarted", "InProgress") for j in jobs.get("value", [])):
+            running.append(f"{item['displayName']}.{item['type']}")
+    return running
+
+
 def tutorial_items(client: FabricClient, ws_id: str) -> list[str]:
     """Names of the items in the Tutorials folder (deployed by tutorials.py, not from fabric/)."""
     folder = next((f for f in client.list(f"workspaces/{ws_id}/folders")
@@ -242,6 +256,11 @@ def main() -> None:
             raise FabricError(f"{cfg['workspace']} is connected to Git ({git}) but has git_sync: false. Only the "
                               "sandbox is Git-connected (ADR 0003): disconnect it in Workspace settings > Git "
                               "integration, then deploy again.")
+
+        running = running_items(client, ws_id)
+        if running:
+            raise FabricError(f"not deploying while these are running: {', '.join(running)}. Deploy again when "
+                              "they finish (step 1, provisioning, is done and idempotent).")
 
         # 2. dbt job from dbt/
         log(f"[2/4] Publishing dbt job {cfg['items']['dbt_job']}")
