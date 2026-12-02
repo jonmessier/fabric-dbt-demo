@@ -21,20 +21,13 @@ environments:
     workspace: LPB-Data-Sandbox
     git_sync: true                   # the one Git-connected workspace: edit in Fabric, commit to ws/sandbox,
     git_branch: ws/sandbox           # promote by PR to main (ADR 0003). scripts/deploy.py builds it first.
-    git_directory: fabric
+    git_directory: fabric            # connect it in the Fabric UI: repo jonmessier/fabric-dbt-demo
   test:
     workspace: LPB-Data-Test
     git_sync: false                  # deployed by scripts/deploy.py (fabric-cicd)
   prod:
     workspace: LPB-Data-Prod
     git_sync: false
-
-# GitHub repo the sandbox syncs with (scripts/connect_git.py). connection = the Fabric connection
-# (type GitHubSourceControl) that holds the GitHub token; the token itself is never in git.
-github:
-  owner: jonmessier
-  repo: fabric-dbt-demo
-  connection: gh-jm-fabric-dbt-demo
 
 identity:
   app_registration: app-lpb-fabric-cicd
