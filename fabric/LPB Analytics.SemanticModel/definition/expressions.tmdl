@@ -3,7 +3,7 @@
 /// time (zeros in main; the sandbox commits its own).
 expression 'DirectLake - wh_analytics' =
 		let
-		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/00000000-0000-0000-0000-000000000000/00000000-0000-0000-0000-000000000000", [HierarchicalNavigation=true])
+		    Source = AzureStorage.DataLake("https://onelake.dfs.fabric.microsoft.com/87e79666-2bf2-48d7-8354-14d70b1a3f33/79f4bd64-09d6-4d60-bc6a-bbebcfa8e03f", [HierarchicalNavigation=true])
 		in
 		    Source
 	lineageTag: f5fa3a5b-dc03-54d4-af75-908e202c2986

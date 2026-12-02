@@ -44,14 +44,14 @@
       {
         "type": "InvokeDataBuildToolJob",
         "typeProperties": {
-          "dataBuildToolJobId": "00000000-0000-0000-0000-000000000000",
+          "dataBuildToolJobId": "6fb501aa-ade5-b843-4ec5-816b33d06955",
           "workspaceId": "00000000-0000-0000-0000-000000000000",
           "threads": 4,
           "selectorName": "nightly",
           "operation": "build"
         },
         "externalReferences": {
-          "connection": "00000000-0000-0000-0000-000000000000"
+          "connection": "5265de51-357e-415d-8000-94b2b68ba9f6"
         },
         "policy": {
           "timeout": "0.02:00:00",

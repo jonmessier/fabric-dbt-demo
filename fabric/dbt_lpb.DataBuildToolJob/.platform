@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "DataBuildToolJob",
+    "displayName": "dbt_lpb"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6fb501aa-ade5-b843-4ec5-816b33d06955"
+  }
+}

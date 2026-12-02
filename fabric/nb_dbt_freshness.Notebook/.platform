@@ -2,7 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
   "metadata": {
     "type": "Notebook",
-    "displayName": "nb_dbt_freshness"
+    "displayName": "nb_dbt_freshness",
+    "description": ""
   },
   "config": {
     "version": "2.0",
