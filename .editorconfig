@@ -1,0 +1,6 @@
+# fabric/ holds item definitions in Fabric's Git format. Keep them byte for byte as Fabric writes them:
+# blank lines in notebook MARKDOWN cells are "# " (trailing space matters), and many JSON/TMDL files have
+# no final newline. Changing either shows up as a diff on the next sandbox commit.
+[fabric/**]
+trim_trailing_whitespace = false
+insert_final_newline = unset

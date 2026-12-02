@@ -42,6 +42,10 @@ def load_config() -> dict:
     return yaml.safe_load(CONFIG_FILE.read_text(encoding="utf-8"))
 
 
+# Environment names for every script's --env (dev, sandbox, test, prod): whatever config/environments.yml lists.
+ENVIRONMENTS = list(load_config()["environments"])
+
+
 def env_config(env: str) -> dict:
     cfg = load_config()
     if env not in cfg["environments"]:

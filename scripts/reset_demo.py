@@ -22,10 +22,9 @@ import argparse
 import json
 import uuid
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
                            finish, log, sql_connect)
-from load_bronze import (NOTEBOOK_SRC, deploy_notebook, notebook_source, run_notebook,
-                         sync_sql_endpoint, upload_landing)
+from load_bronze import ingest_notebook, run_notebook, sync_sql_endpoint, upload_landing
 
 STATE = REPO_ROOT / "data" / "landing" / "_state.json"
 
@@ -67,7 +66,7 @@ def drop_warehouse_objects(server: str, database: str, schemas: list[str], token
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--confirm", action="store_true", help="required: this deletes data")
     ap.add_argument("--allow-prod", action="store_true", help="required as well for --env prod")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds to wait for the notebook")
@@ -95,8 +94,7 @@ def main() -> None:
         summary["deleted_folders"] = reset_lakehouse_files(lake, lh["id"], cfg["landing_path"])
         summary["upload"] = upload_landing(lake, lh["id"], cfg["landing_path"])
 
-        nb, _ = deploy_notebook(client, ws["id"], cfg["items"]["ingest_notebook"],
-                                notebook_source(NOTEBOOK_SRC, ws["id"], lh))
+        nb = ingest_notebook(client, ws["id"], cfg["items"]["ingest_notebook"], args.env)
         run_id = uuid.uuid4().hex
         log(f"Reloading bronze (reload_all, run_id {run_id})")
         job = run_notebook(client, ws["id"], nb["id"], {"run_id": run_id, "reload_all": True}, args.timeout)

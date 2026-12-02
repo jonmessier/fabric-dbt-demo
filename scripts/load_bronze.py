@@ -5,9 +5,9 @@
 Steps (all looked up by name from config/environments.yml):
   1. Upload data/landing/** to lh_bronze  Files/landing/**  through OneLake. Files already there
      with the same size are skipped, so a rerun after advance-day only sends the new day.
-  2. Create or update notebook nb_ingest_bronze from notebooks/nb_ingest_bronze.py, with
-     lh_bronze attached as its default lakehouse (IDs are filled in here, never stored in git).
-  3. Run the notebook (job scheduler API), wait for it, and print the summary it wrote to
+  2. Run the notebook nb_ingest_bronze. It is deployed from fabric/nb_ingest_bronze.Notebook by
+     scripts/deploy.py (`tasks.ps1 deploy`), with lh_bronze as its default lakehouse.
+     It runs through the job scheduler API; the script waits for it and prints the summary it wrote to
      Files/_runs/<run_id>.json (files and rows loaded per bronze table).
 
 Ends with a one-line JSON summary on stdout. Progress goes to stderr.
@@ -15,19 +15,15 @@ Ends with a one-line JSON summary on stdout. Progress goes to stderr.
 from __future__ import annotations
 
 import argparse
-import base64
 import json
-import re
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config,
                            finish, log)
 
 LANDING_DIR = REPO_ROOT / "data" / "landing"
-NOTEBOOK_SRC = REPO_ROOT / "notebooks" / "nb_ingest_bronze.py"
 
 
 def upload_landing(lake: OneLake, lakehouse_id: str, landing_path: str) -> dict:
@@ -50,45 +46,12 @@ def upload_landing(lake: OneLake, lakehouse_id: str, landing_path: str) -> dict:
             "bytes": sum(local[r].stat().st_size for r in todo)}
 
 
-def notebook_source(path: Path, ws_id: str, lakehouse: dict | None = None) -> str:
-    """A notebook's source with its notebook-level METADATA block rewritten: the kernel from the file
-    is kept, and `lakehouse` (if given) is attached as default lakehouse. IDs never go into git."""
-    src = path.read_text(encoding="utf-8")
-    m = re.search(r"(# METADATA \*+\n\n)((?:# META.*\n)+)", src)
-    if not m:
-        raise FabricError(f"{path.name}: notebook METADATA block not found")
-    meta = json.loads("\n".join(line[len("# META"):] for line in m.group(2).splitlines()))
-    meta["dependencies"] = {}
-    if lakehouse is not None:
-        meta["dependencies"]["lakehouse"] = {"default_lakehouse": lakehouse["id"],
-                                             "default_lakehouse_name": lakehouse["displayName"],
-                                             "default_lakehouse_workspace_id": ws_id}
-    meta_lines = "\n".join(f"# META {line}" for line in json.dumps(meta, indent=2).splitlines())
-    return src[:m.start(2)] + meta_lines + "\n" + src[m.end(2):]
-
-
-def deploy_notebook(client: FabricClient, ws_id: str, name: str, source: str) -> tuple[dict, str]:
-    definition = {
-        "format": "fabricGitSource",
-        "parts": [{"path": "notebook-content.py", "payloadType": "InlineBase64",
-                   "payload": base64.b64encode(source.encode("utf-8")).decode("ascii")}],
-    }
+def ingest_notebook(client: FabricClient, ws_id: str, name: str, env: str) -> dict:
+    """The deployed ingest notebook (deploy.py publishes it from fabric/)."""
     nb = client.item(ws_id, "notebooks", name, required=False)
     if nb is None:
-        log(f"Creating notebook {name}")
-        client.request("POST", f"workspaces/{ws_id}/notebooks",
-                       json_body={"displayName": name, "definition": definition})
-        return client.item(ws_id, "notebooks", name), "created"
-    # Don't swap a notebook's definition under a running job (or a pipeline that is using it).
-    jobs = client.request("GET", f"workspaces/{ws_id}/items/{nb['id']}/jobs/instances", lro=False).get("value", [])
-    running = [j for j in jobs if j.get("status") in ("NotStarted", "InProgress")]
-    if running:
-        raise FabricError(f"notebook {name} is running (job {running[0].get('id')}, started "
-                          f"{running[0].get('startTimeUtc')}); not updating it. Try again when it finishes.")
-    log(f"Updating notebook {name}")
-    client.request("POST", f"workspaces/{ws_id}/notebooks/{nb['id']}/updateDefinition",
-                   json_body={"definition": definition})
-    return nb, "updated"
+        raise FabricError(f"notebook {name} not found. Run: .\\tasks.ps1 deploy -Env {env}")
+    return nb
 
 
 def run_notebook(client: FabricClient, ws_id: str, nb_id: str, params: dict, timeout_s: int) -> dict:
@@ -132,10 +95,10 @@ def sync_sql_endpoint(client: FabricClient, ws_id: str, lakehouse_id: str) -> di
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--reload-all", action="store_true", help="drop and reload every bronze table")
     ap.add_argument("--skip-upload", action="store_true", help="don't upload data/landing")
-    ap.add_argument("--no-run", action="store_true", help="upload and deploy the notebook, don't run it")
+    ap.add_argument("--no-run", action="store_true", help="upload only, don't run the notebook")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds to wait for the notebook")
     args = ap.parse_args()
 
@@ -151,9 +114,7 @@ def main() -> None:
         if not args.skip_upload:
             summary["upload"] = upload_landing(lake, lh["id"], cfg["landing_path"])
 
-        nb, action = deploy_notebook(client, ws["id"], cfg["items"]["ingest_notebook"],
-                                     notebook_source(NOTEBOOK_SRC, ws["id"], lh))
-        summary["notebook"] = action
+        nb = ingest_notebook(client, ws["id"], cfg["items"]["ingest_notebook"], args.env)
 
         if not args.no_run:
             run_id = uuid.uuid4().hex

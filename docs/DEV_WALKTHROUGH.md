@@ -377,7 +377,7 @@ Things to point out:
   test that could be affected.
 - The two warnings left (invoice lines without a shipment; a misspelled state in the ERP) are for the
   business to fix at the source. Nothing is blocked by them.
-- Run `nb_dbt_alert` in Fabric for the new Teams card, and check the report: unmapped depletion barrels is 0.
+- Run `nb_dbt_alert` in Fabric for the new Teams card, and check the report: unmapped distributor SKUs is 0.
 
 ### 4.9 How it runs in Fabric (4 min)
 
@@ -440,7 +440,7 @@ Claude Code.
 |---|---|
 | `data` | Generates ~18 months of history into `data\landing` (`scripts/generate_data.py backfill`). `-Clean` = no planted problems, `-WriteSeeds` = rewrite the seed CSVs, `-Force` = replace an existing landing zone |
 | `advance-day -Days N` | Writes the next N business days' files, including the scheduled surprises (customer move, price change, re-sent POS file, corrected packaging run, late distributor report) |
-| `bronze -Env dev` | Uploads new landing files to `lh_bronze`, deploys and runs `nb_ingest_bronze`, refreshes the SQL endpoint (`scripts/load_bronze.py`). `-ReloadAll` rebuilds every bronze table, `-SkipUpload` runs the notebook only |
+| `bronze -Env dev` | Uploads new landing files to `lh_bronze`, runs `nb_ingest_bronze`, refreshes the SQL endpoint (`scripts/load_bronze.py`). `-ReloadAll` rebuilds every bronze table, `-SkipUpload` runs the notebook only |
 
 **dbt (local, against Fabric)**
 
@@ -464,9 +464,9 @@ page reads.
 
 | Task | What it does |
 |---|---|
-| `dbt-job -Env dev` | Publishes `dbt\` as the Fabric dbt job `dbt_lpb` (`scripts/dbt_job.py`); `-Run` also runs it and prints the results |
-| `pipeline -Env dev` | Deploys the three notebooks and `pl_daily_load`, copies the Teams webhook URL to the lakehouse (`scripts/pipeline.py`); `-Run` uploads new landing files, runs the pipeline and prints each activity |
-| `powerbi -Env dev` | Deploys the semantic model and report from `powerbi\` and refreshes the model (`scripts/powerbi.py`); `-Export` pulls the report edited in Fabric back into `powerbi\` |
+| `deploy -Env dev` | Deploys the whole environment from the repo (`scripts/deploy.py`, ADR 0003): workspace and warehouse schemas, the dbt job, then everything in `fabric\` (notebooks, `pl_daily_load`, semantic model, report) with fabric-cicd, the Teams webhook URL and a model refresh. `-Env sandbox` builds the Git-connected sandbox (section 6.5) |
+| `dbt-job -Env dev` | Publishes only `dbt\` as the Fabric dbt job `dbt_lpb` (`scripts/dbt_job.py`); `-Run` also runs it and prints the results |
+| `pipeline -Env dev` | Copies the Teams webhook URL to the lakehouse (`scripts/pipeline.py`); `-Run` uploads new landing files, runs the pipeline and prints each activity |
 
 **Demo and reset**
 
@@ -478,25 +478,29 @@ page reads.
 | `demo-fix -Fix status` | Shows which fixes are in the seeds |
 | `reset -Env dev -Yes` | Back to act 1, see 6.4 |
 
-### 6.2 Scripts and notebooks
+### 6.2 Scripts and Fabric items
 
 | File | Purpose |
 |---|---|
 | `scripts/fabric_common.py` | Shared helpers: Azure CLI tokens, Fabric REST client (long-running operations, item lookup by name), OneLake upload, SQL connection, `.env` and `config/environments.yml` reading |
 | `scripts/provision.py` | Workspace, lakehouse, warehouse, schemas |
 | `scripts/generate_data.py` | The fictional company's source systems: `backfill` and `advance`; deterministic for a given seed |
-| `scripts/load_bronze.py` | Upload landing files, deploy/run the ingest notebook, refresh the SQL endpoint |
+| `scripts/deploy.py` | Deploy an environment: provision, dbt job, fabric-cicd publish of `fabric/`, post-steps |
+| `scripts/load_bronze.py` | Upload landing files, run the ingest notebook, refresh the SQL endpoint |
 | `scripts/dbt_job.py` | Build the dbt job definition from `dbt\`, publish it, optionally run it and read its results |
-| `scripts/pipeline.py` | Deploy the notebooks and `pl_daily_load`; run it |
-| `scripts/powerbi.py` | Deploy the TMDL semantic model and PBIR report, refresh, export |
+| `scripts/pipeline.py` | Copy the Teams webhook URL; run `pl_daily_load` |
 | `scripts/build_lineage.py` + `docs/lineage/lineage_template.html` | The interactive lineage page |
 | `scripts/demo_fix.py` | Act 2 seed fixes and undo |
 | `scripts/reset_demo.py` | The Fabric half of `reset` |
 | `scripts/load_env.ps1` | Loads `.env` into the PowerShell session (dot-source it) |
 | `scripts/check_prereqs.ps1` | Machine check |
-| `notebooks/nb_ingest_bronze.py` | Loads new landing files into append-only bronze Delta tables; `_ingest_log` makes each file load once |
-| `notebooks/nb_dbt_freshness.py` | Runs `dbt source freshness` in Fabric before the build |
-| `notebooks/nb_dbt_alert.py` | Reads the newest run from `audit.dbt_run_log`, posts the Teams card (or saves it on a dry run) |
+| `fabric/nb_ingest_bronze.Notebook` | Loads new landing files into append-only bronze Delta tables; `_ingest_log` makes each file load once |
+| `fabric/nb_dbt_freshness.Notebook` | Runs `dbt source freshness` in Fabric before the build |
+| `fabric/nb_dbt_alert.Notebook` | Reads the newest run from `audit.dbt_run_log`, posts the Teams card (or saves it on a dry run) |
+| `fabric/nb_dbt_notify.Notebook` | The reusable version of the alert for other dbt projects (same contract with `log_run_results`) |
+| `fabric/pl_daily_load.DataPipeline` | The daily pipeline: ingest → freshness → dbt job → alert |
+| `fabric/LPB Analytics.SemanticModel`, `fabric/LPB Sales and Distribution.Report` | Direct Lake model on gold (TMDL) and its report (PBIR) |
+| `fabric/parameter.yml` | fabric-cicd rules that set each environment's workspace, lakehouse, warehouse, dbt job and connection IDs |
 
 ### 6.3 Inside the dbt project
 
@@ -525,3 +529,23 @@ Claude Code slash commands (`.claude/commands/`): `/new-staging-model`, `/new-ma
 | Start the landing zone over without touching Fabric | `.\tasks.ps1 data -Force` | `data\landing` only |
 
 `reset` refuses prod. Nothing deletes the workspace yet (`teardown` is phase 7).
+
+### 6.5 Editing Fabric items: the sandbox (ADR 0003)
+
+`main` is what runs: `LPB-Data-Dev` (later Test and Prod) is deployed from it by `.\tasks.ps1 deploy` and is
+**never connected to Git**. To change a notebook, the pipeline, the semantic model or the report in the Fabric
+UI, use the sandbox:
+
+1. Once: `.\tasks.ps1 deploy -Env sandbox` builds `LPB-Data-Sandbox` from `main` (warehouse, dbt job, the
+   `fabric\` items). Then, in the sandbox's Workspace settings > Git integration, connect it to GitHub,
+   branch `ws/sandbox` (branched from `main`), folder `fabric`. The first sync shows the sandbox's own IDs in
+   the files; that's expected, `fabric/parameter.yml` rewrites them on every deploy.
+2. Edit in the sandbox, then Source control > Commit. The commit lands on `ws/sandbox`.
+3. Open a pull request `ws/sandbox` → `main` on GitHub, review it (ignore ID-only lines), merge.
+4. `.\tasks.ps1 deploy -Env dev` publishes the merged `fabric\` to Dev.
+
+Commit only items under `fabric/`'s four types (Notebook, DataPipeline, SemanticModel, Report). The sandbox will
+also list `lh_bronze`, `wh_analytics`, `dbt_lpb` and the tutorial notebooks as uncommitted: leave them; they are
+deployed by their own scripts, and `deploy.py` refuses a `fabric\` folder that holds them. Change the dbt
+project in `dbt\`, not in the sandbox's dbt job. After a merge, update the sandbox from Git (Source control >
+Update) before editing again; `deploy -Env sandbox` skips `fabric\` once the sandbox is connected.

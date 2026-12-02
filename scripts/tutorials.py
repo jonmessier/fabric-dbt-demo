@@ -30,7 +30,7 @@ import sys
 import time
 from pathlib import Path
 
-from fabric_common import (REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config, finish, log,
+from fabric_common import (ENVIRONMENTS, REPO_ROOT, FabricClient, FabricError, OneLake, TokenCache, env_config, finish, log,
                            read_env_file)
 
 TUTORIALS = REPO_ROOT / "tutorials"
@@ -241,8 +241,8 @@ def check_pins() -> list[str]:
 
 
 def to_fabric_source(path: Path, inline_helpers: bool = False) -> str:
-    """An .ipynb as a Fabric Python notebook in the git source format (the format scripts/load_bronze.py
-    deploys). For the setup notebook, the `from _tutorial import *` cell gets the helpers' code."""
+    """An .ipynb as a Fabric Python notebook in the git source format (the format of
+    fabric/*.Notebook/notebook-content.py). For the setup notebook, the `from _tutorial import *` cell gets the helpers' code."""
     nb = json.loads(path.read_text(encoding="utf-8"))
     meta = {"kernel_info": {"name": "jupyter", "jupyter_kernel_name": "python3.11"}, "dependencies": {}}
     parts = ["# Fabric notebook source\n", "# METADATA ********************\n",
@@ -253,7 +253,8 @@ def to_fabric_source(path: Path, inline_helpers: bool = False) -> str:
         src = "".join(cell["source"]).rstrip("\n")
         if cell["cell_type"] == "markdown":
             parts.append("# MARKDOWN ********************\n")
-            parts.append("\n".join(f"# {line}" if line else "#" for line in src.splitlines()) + "\n")
+            # A blank markdown line is "# ": Fabric drops a bare "#" and merges the next line (SPIKE item 29).
+            parts.append("\n".join(f"# {line}" for line in src.splitlines()) + "\n")
         elif cell["cell_type"] == "code":
             if inline_helpers and src.strip().startswith(HELPER_IMPORT):
                 src = ("# tutorials/_tutorial.py, pasted in by .\\tasks.ps1 tutorials-deploy. Edit the file in the "
@@ -348,7 +349,7 @@ def deploy(env: str, episodes: list[str], run: bool, timeout_s: int) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["run", "deploy"])
-    ap.add_argument("--env", required=True, choices=["dev", "test", "prod"])
+    ap.add_argument("--env", required=True, choices=ENVIRONMENTS)
     ap.add_argument("--episode", choices=sorted(EPISODES), help="only this episode (default: all)")
     ap.add_argument("--run", action="store_true", help="deploy: also run the episodes in Fabric and wait")
     ap.add_argument("--timeout", type=int, default=1800, help="deploy --run: seconds to wait per notebook")

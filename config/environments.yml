@@ -16,7 +16,12 @@ landing_path: Files/landing          # inside lh_bronze
 environments:
   dev:
     workspace: LPB-Data-Dev
-    git_sync: false                  # never git-synced: the repo deploys every workspace (ADR 0002)
+    git_sync: false                  # never git-synced: deployed from main by scripts/deploy.py (ADR 0003)
+  sandbox:
+    workspace: LPB-Data-Sandbox
+    git_sync: true                   # the one Git-connected workspace: edit in Fabric, commit to ws/sandbox,
+    git_branch: ws/sandbox           # promote by PR to main (ADR 0003). scripts/deploy.py builds it first.
+    git_directory: fabric            # connect it in the Fabric UI: repo jonmessier/fabric-dbt-demo
   test:
     workspace: LPB-Data-Test
     git_sync: false                  # deployed by scripts/deploy.py (fabric-cicd)

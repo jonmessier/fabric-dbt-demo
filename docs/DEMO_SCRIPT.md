@@ -129,7 +129,7 @@ git diff dbt\seeds
   shipment, and the customer's state spelling, which belongs in the ERP.
 - Fabric, `nb_dbt_alert`, **Run all** (about a minute): the new Teams card. Only the two warnings are left,
   each with its plain-English description, so it's obvious that both belong to the ERP team.
-- The report, **Distributor Sell-through** page: **Unmapped depletion barrels** is now 0, and Cranberry Bog
+- The report, **Distributor Sell-through** page: **Unmapped distributor SKUs** is now 0, and Cranberry Bog
   Sour shows up under Northland and Hawkeye. Direct Lake picked up the new gold data without a refresh.
 
 **Close:** "Data from four systems on four schedules. dbt rebuilt only what each change touched, tested every

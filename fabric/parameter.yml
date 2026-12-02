@@ -1,0 +1,57 @@
+# fabric-cicd parameters for the items in fabric/ (ADR 0003). scripts/deploy.py passes this file.
+#
+# Every rule finds an ID by its position (a regex whose group 1 is the ID) and replaces it with a value
+# looked up in the target workspace at deploy time. The files hold zeros on main and the sandbox's own IDs
+# after a commit from LPB-Data-Sandbox; both are rewritten the same way. No literal IDs here, so recreating
+# a workspace never breaks this file.
+#
+# Done by fabric-cicd without a rule:
+#   * logical IDs (a pipeline activity's notebookId = the notebook's .platform logicalId) -> deployed notebook
+#   * "workspaceId": "00000000-..." -> the target workspace
+#   * the report's definition.pbir byPath -> byConnection to the deployed semantic model
+
+find_replace:
+  # nb_ingest_bronze: default lakehouse lh_bronze
+  - find_value: '"default_lakehouse":\s*"([0-9a-fA-F-]{36})"'
+    replace_value:
+      _ALL_: "$items.Lakehouse.lh_bronze.$id"
+    is_regex: "true"
+    item_type: "Notebook"
+  - find_value: '"default_lakehouse_workspace_id":\s*"([0-9a-fA-F-]{36})"'
+    replace_value:
+      _ALL_: "$workspace.$id"
+    is_regex: "true"
+    item_type: "Notebook"
+
+  # LPB Analytics (Direct Lake on OneLake): https://onelake.dfs.fabric.microsoft.com/<workspace>/<warehouse>
+  - find_value: 'onelake\.dfs\.fabric\.microsoft\.com/([0-9a-fA-F-]{36})/[0-9a-fA-F-]{36}'
+    replace_value:
+      _ALL_: "$workspace.$id"
+    is_regex: "true"
+    item_type: "SemanticModel"
+  - find_value: 'onelake\.dfs\.fabric\.microsoft\.com/[0-9a-fA-F-]{36}/([0-9a-fA-F-]{36})'
+    replace_value:
+      _ALL_: "$items.Warehouse.wh_analytics.$id"
+    is_regex: "true"
+    item_type: "SemanticModel"
+
+  # pl_daily_load: every activity runs an item in its own workspace
+  - find_value: '"workspaceId":\s*"([0-9a-fA-F-]{36})"'
+    replace_value:
+      _ALL_: "$workspace.$id"
+    is_regex: "true"
+    item_type: "DataPipeline"
+  # The dbt job is deployed by scripts/dbt_job.py, not from fabric/ (ADR 0001), so it has no logical ID here.
+  - find_value: '"dataBuildToolJobId":\s*"([0-9a-fA-F-]{36})"'
+    replace_value:
+      _ALL_: "$items.DataBuildToolJob.dbt_lpb.$id"
+    is_regex: "true"
+    item_type: "DataPipeline"
+  # The dbt activity's DataBuildToolJob connection is tenant-level and differs per environment (Dev: an OAuth
+  # connection; Test/Prod: a service principal). deploy.py finds it by name (config dbt_connection, or the one
+  # the deployed pipeline already uses) and passes its ID in this environment variable.
+  - find_value: '"connection":\s*"([0-9a-fA-F-]{36})"'
+    replace_value:
+      _ALL_: "$ENV:LPB_DBT_CONNECTION_ID"
+    is_regex: "true"
+    item_type: "DataPipeline"

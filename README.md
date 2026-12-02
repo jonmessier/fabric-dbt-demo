@@ -16,11 +16,15 @@ The full design is in [docs/DESIGN.md](docs/DESIGN.md). Working rules for Claude
 | Phase | What | State |
 |---|---|---|
 | 0 | Design | done |
-| 1 | Spike: confirm what works on Fabric ([docs/SPIKE.md](docs/SPIKE.md)) | not started |
+| 1 | Spike: confirm what works on Fabric ([docs/SPIKE.md](docs/SPIKE.md)) | done, except service principal / OIDC |
 | 2 | Repo scaffold, data generator, dbt skeleton with seeds | done |
-| 4 | Bronze ingest notebook (`notebooks/nb_ingest_bronze.py`) | written, tested on local Spark; not run in Fabric |
-| 5 | dbt staging, snapshot, intermediate and gold (13 models with contracts), audit run log, 16 unit tests | written, checked locally; not run on Fabric |
-| 3, 6, 7 | Fabric provisioning, dbt job, CI/CD | not started |
+| 3 | Fabric provisioning (`.\tasks.ps1 setup`) | done; identity (app registration, OIDC) not started |
+| 4 | Bronze ingest notebook, landing zone, `advance-day` | done, runs in Fabric |
+| 5 | dbt staging, snapshot, intermediate and gold (13 models with contracts), audit run log, 16 unit tests | done, runs on Fabric |
+| 6 | dbt job and daily pipeline (ingest, freshness, dbt, Teams alert) in Dev | done; GitHub Actions CI not set up |
+| 7 | Deploy from the repo (`.\tasks.ps1 deploy`, fabric-cicd) and the Git-connected sandbox ([ADR 0003](docs/decisions/0003-git-sync-sandbox-branch.md)) | Dev deployed with it; Sandbox, Test and Prod not created yet |
+| 8 | Direct Lake semantic model and report on gold | done |
+| 9 | Demo script, reset, rehearsal | reset written |
 
 ## Quick start (Windows, PowerShell)
 
@@ -41,6 +45,18 @@ cd dbt
 dbt debug
 dbt seed
 ```
+
+## Deploying to Fabric
+
+`.\tasks.ps1 deploy -Env dev` builds an environment from the repo: the workspace, `lh_bronze` and `wh_analytics`,
+the dbt job from `dbt/`, and the items in `fabric/` (notebooks, the daily pipeline, the semantic model and report)
+with fabric-cicd. Then `.\tasks.ps1 bronze -Env dev` loads the data and `.\tasks.ps1 pipeline -Env dev -Run` runs
+the daily load.
+
+`main` is what runs, and `LPB-Data-Dev`, Test and Prod are never connected to Git. To change a notebook, the
+pipeline or the report in the Fabric UI, work in the Git-connected sandbox `LPB-Data-Sandbox` (branch
+`ws/sandbox`), commit there, and merge to `main` by pull request ([ADR 0003](docs/decisions/0003-git-sync-sandbox-branch.md),
+[walkthrough](docs/DEV_WALKTHROUGH.md)).
 
 ## The generated data
 
@@ -67,9 +83,10 @@ price tier C to B and yesterday's POS file arrives again, day 2 a price increase
 CLAUDE.md, .claude/      instructions, permissions and slash commands for Claude Code
 tasks.ps1                single entry point
 config/environments.yml  workspace and item names per environment
-scripts/                 data generator, environment loader, prerequisite check
-notebooks/               Fabric notebook that loads the landing zone into bronze
+scripts/                 data generator, provisioning, deploy (fabric-cicd), bronze load, pipeline run
+fabric/                  Fabric items in Git format: notebooks, daily pipeline, semantic model, report
 dbt/                     the dbt project: seeds, staging, snapshot, intermediate, gold
-docs/                    design, spike checklist, IDE setup notes
+tutorials/               notebooks that go with the explainer videos
+docs/                    design, spike results, ADRs, demo script, IDE setup notes
 bootstrap.ps1, .vscode/  VS Code setup (see docs/ide-setup.md)
 ```
