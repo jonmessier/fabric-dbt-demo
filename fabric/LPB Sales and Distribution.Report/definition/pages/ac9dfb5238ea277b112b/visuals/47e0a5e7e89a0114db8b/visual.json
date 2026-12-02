@@ -23,11 +23,11 @@
                       "Entity": "Depletions"
                     }
                   },
-                  "Property": "Unmapped Depletion Barrels"
+                  "Property": "Unmapped Distributor SKUs"
                 }
               },
-              "queryRef": "Depletions.Unmapped Depletion Barrels",
-              "nativeQueryRef": "Unmapped Depletion Barrels"
+              "queryRef": "Depletions.Unmapped Distributor SKUs",
+              "nativeQueryRef": "Unmapped Distributor SKUs"
             }
           ]
         }

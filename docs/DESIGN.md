@@ -277,7 +277,7 @@ dbt-tutorial/
 6. **Errors stop the line**: batch yield 140% → error → downstream production facts skipped, sales still built; query `audit.dbt_run_log`.
 7. **Contracts**: rename a gold column → build fails before Power BI breaks.
 8. **Native in Fabric + CI/CD**: open a PR → CI comment with results → merge → deploy to Test → pipeline runs the dbt job → Monitoring hub.
-9. **The business sees it**: Teams card from the alert notebook; report `LPB Sales and Distribution` (Sales & Margin, Distributor Sell-through) on the Direct Lake model. The "Unmapped depletion barrels" card ties back to the warning in step 4.
+9. **The business sees it**: Teams card from the alert notebook; report `LPB Sales and Distribution` (Sales & Margin, Distributor Sell-through) on the Direct Lake model. The "Unmapped distributor SKUs" card ties back to the warning in step 4.
 
 ---
 

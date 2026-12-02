@@ -377,7 +377,7 @@ Things to point out:
   test that could be affected.
 - The two warnings left (invoice lines without a shipment; a misspelled state in the ERP) are for the
   business to fix at the source. Nothing is blocked by them.
-- Run `nb_dbt_alert` in Fabric for the new Teams card, and check the report: unmapped depletion barrels is 0.
+- Run `nb_dbt_alert` in Fabric for the new Teams card, and check the report: unmapped distributor SKUs is 0.
 
 ### 4.9 How it runs in Fabric (4 min)
 

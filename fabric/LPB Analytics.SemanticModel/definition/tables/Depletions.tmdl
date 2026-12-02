@@ -7,9 +7,15 @@ table Depletions
 		formatString: #,0.0
 		lineageTag: e386ada8-34e5-521d-9ac5-a7ee0232b522
 
-	/// Depletions whose distributor product code is not in the cross-reference seed yet.
-	measure 'Unmapped Depletion Barrels' = CALCULATE([Depletion Barrels], Depletions[Is SKU Mapped] = FALSE())
-		formatString: #,0.0
+	/// Distributor product codes (per distributor) that are not in the cross-reference seed yet: the rows
+	/// to add to ref_distributor_sku_xref. 0, not blank, when everything is mapped. Unmapped depletions
+	/// have no barrels (no item, so no package size), which is why this counts codes rather than volume.
+	measure 'Unmapped Distributor SKUs' =
+			CALCULATE(
+				COUNTROWS(SUMMARIZE(Depletions, Depletions[Distributor Code], Depletions[Distributor SKU])),
+				Depletions[Is SKU Mapped] = FALSE()
+			) + 0
+		formatString: #,0
 		lineageTag: 86dbd184-d089-5888-a694-fa043c3c06dd
 
 	/// Retail accounts with depletions in the period.
