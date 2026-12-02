@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SQLDatabase",
+    "displayName": "sql_test_dp700"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "1f12810b-6974-a8b6-4cad-2e0cad5987c3"
+  }
+}
