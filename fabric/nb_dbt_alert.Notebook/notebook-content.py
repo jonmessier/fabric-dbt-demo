@@ -47,7 +47,11 @@
 # **What it never does:** fail the pipeline because dbt found problems. The dbt step already reports
 # that. This notebook only fails if it cannot read the log or Teams rejects the message.
 # 
+# 123
+# 
 # Everything is looked up by name in the current workspace; no IDs are stored here.
+# 
+
 
 # PARAMETERS CELL ********************
 
