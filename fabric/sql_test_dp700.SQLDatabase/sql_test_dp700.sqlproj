@@ -12,7 +12,8 @@
     <DefaultCursor>GLOBAL</DefaultCursor>
     <DefaultFilegroup>PRIMARY</DefaultFilegroup>
     <DSP>Microsoft.Data.Tools.Schema.Sql.SqlDbFabricDatabaseSchemaProvider</DSP>
-    <FileStreamDirectoryName></FileStreamDirectoryName>
+    <FileStreamDirectoryName>
+    </FileStreamDirectoryName>
     <IsChangeTrackingOn>False</IsChangeTrackingOn>
     <IsQueryStoreOn>True</IsQueryStoreOn>
     <ModelCollation>1033, CI</ModelCollation>
@@ -41,5 +42,9 @@
       <DatabaseVariableLiteralValue>master</DatabaseVariableLiteralValue>
       <Version>170.0.0</Version>
     </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="dbo" />
+    <Folder Include="dbo\Tables" />
   </ItemGroup>
 </Project>
