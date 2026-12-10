@@ -8,7 +8,7 @@ dbt project the nightly pipeline runs.
 |---|---|---|---|---|---|
 | 01 | [Why dbt?](01-why-dbt/README.md) | Every model is a `SELECT`; `ref()` draws the map | [**▶ Watch**](https://youtu.be/DCbHedoZBss)| [01-why-dbt.ipynb](01-why-dbt/01-why-dbt.ipynb) | [rendered](rendered/01-why-dbt.ipynb) |
 | 02 | [Build only what you need](02-build-only-what-you-need/README.md) | `dbt build -s my_model+` | [**▶ Watch**](https://youtu.be/974_zCQQJgY) | [02-build-only-what-you-need.ipynb](02-build-only-what-you-need/02-build-only-what-you-need.ipynb) | [rendered](rendered/02-build-only-what-you-need.ipynb) |
-| 03 | [Reference data is code](03-reference-data-is-code/README.md) | `dbt build -s my_seed+` | (link coming soon) | [03-reference-data-is-code.ipynb](03-reference-data-is-code/03-reference-data-is-code.ipynb) | [rendered](rendered/03-reference-data-is-code.ipynb) |
+| 03 | [Reference data is code](03-reference-data-is-code/README.md) | `dbt build -s my_seed+` | [**▶ Watch**](https://youtu.be/aU0J__8Z34k) | [03-reference-data-is-code.ipynb](03-reference-data-is-code/03-reference-data-is-code.ipynb) | [rendered](rendered/03-reference-data-is-code.ipynb) |
 | 04 | *(coming soon)* | | | | |
 
 ## Just reading?
