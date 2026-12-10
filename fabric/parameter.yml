@@ -1,9 +1,8 @@
 # fabric-cicd parameters for the items in fabric/ (ADR 0003). scripts/deploy.py passes this file.
 #
 # Every rule finds an ID by its position (a regex whose group 1 is the ID) and replaces it with a value
-# looked up in the target workspace at deploy time. The files hold zeros on main and the sandbox's own IDs
-# after a commit from LPB-Data-Sandbox; both are rewritten the same way. No literal IDs here, so recreating
-# a workspace never breaks this file.
+# looked up in the target workspace at deploy time. The files hold zeros on main; a real ID (a file pasted
+# from Fabric) is rewritten the same way. No literal IDs here, so recreating a workspace never breaks this file.
 #
 # Done by fabric-cicd without a rule:
 #   * logical IDs (a pipeline activity's notebookId = the notebook's .platform logicalId) -> deployed notebook

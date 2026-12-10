@@ -1,6 +1,7 @@
 """Deploy one environment from the repo: workspace, dbt job, and the Fabric items in fabric/ (ADR 0003).
 
-    python scripts/deploy.py --env dev|sandbox|test|prod [--capacity "<name>"] [--skip-refresh] [--allow-prod]
+    python scripts/deploy.py --env dev|test|prod [--capacity "<name>"] [--skip-refresh] [--allow-prod]
+    python scripts/deploy.py --env dev --export-report
 
 Steps, in this order:
   1. provision.py: workspace, lh_bronze (lakehouse schemas off), wh_analytics and its schemas.
@@ -15,13 +16,16 @@ Steps, in this order:
 
 Guards:
   * fabric/ may hold only the four item types above. Anything else (a lakehouse, warehouse or dbt job
-    committed from the sandbox) fails the deploy before anything is published.
+    exported from Fabric) fails the deploy before anything is published.
   * parameter.yml may not contain literal IDs.
-  * An environment with git_sync: false (Dev, Test, Prod) must not be connected to Git; the deploy stops
-    if it is. The sandbox (git_sync: true) gets step 3 only while it is not connected yet (its first build).
-    Once connected, its fabric/ items come from Git (Source control > Update), and the deploy skips step 3.
+  * The workspace must not be connected to Git (no workspace of this project is); the deploy stops if it is.
   * A running notebook, pipeline or dbt job stops the deploy before step 2 (no definition swapped under a run).
   * prod needs --allow-prod.
+
+--export-report: style the report in the browser (Fabric > report > Edit), then run this to write the
+service's definition back into fabric/<report>.Report, so the change can be committed. Nothing is deployed.
+definition.pbir (byPath) and .platform are kept as they are; pages and visuals deleted in the browser are
+deleted here too. Anything else edited in Fabric is overwritten by the next deploy.
 
 The pipeline's dbt activity needs a tenant-level DataBuildToolJob connection (docs/SPIKE.md item 27). It is
 found by name from config environments.<env>.dbt_connection, else the one the deployed pipeline already
@@ -37,6 +41,7 @@ import base64
 import json
 import os
 import re
+import shutil
 import time
 
 from dbt_job import ensure_dbt_job, job_definition
@@ -52,7 +57,8 @@ FRESHNESS_SRC = FABRIC_DIR / "nb_dbt_freshness.Notebook" / "notebook-content.py"
 CONNECTION_ENV_VAR = "LPB_DBT_CONNECTION_ID"     # referenced as $ENV:... in fabric/parameter.yml
 DBT_ACTIVITY_TYPE = "InvokeDataBuildToolJob"
 MODEL_NAME = "LPB Analytics"
-GUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+REPORT_NAME = "LPB Sales and Distribution"
+GUID =re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 PBI_API = "https://api.powerbi.com/v1.0/myorg"
 PBI_SCOPE = "https://analysis.windows.net/powerbi/api/.default"
@@ -75,7 +81,7 @@ def fabric_items() -> list[str]:
     if wrong:
         raise FabricError(f"fabric/ may only hold {', '.join(ITEM_TYPES)} items (ADR 0003). Remove: "
                           f"{'; '.join(wrong)}. Lakehouse, warehouse, dbt job and tutorials are deployed by "
-                          "their own scripts; don't commit them from the sandbox.")
+                          "their own scripts.")
     if not items:
         raise FabricError("fabric/ holds no items")
     return items
@@ -222,6 +228,34 @@ def refresh_model(client: FabricClient, ws_id: str, model_id: str, timeout_s: in
     return {"status": "StillRunning", "seconds": timeout_s}
 
 
+# --------------------------------------------------------------------------- --export-report
+
+def export_report(client: FabricClient, ws_id: str) -> dict:
+    """Write the deployed report's definition back into fabric/<report>.Report (PBIR, Fabric's own bytes)."""
+    folder = FABRIC_DIR / f"{REPORT_NAME}.Report"
+    report = client.item(ws_id, "reports", REPORT_NAME, required=False)
+    if report is None:
+        raise FabricError(f"report {REPORT_NAME} not found. Deploy it first: .\\tasks.ps1 deploy -Env <env>")
+    d = client.request("POST", f"workspaces/{ws_id}/reports/{report['id']}/getDefinition",
+                       params={"format": "PBIR"}, json_body={})
+    parts = [p for p in d["definition"]["parts"] if p["path"] not in ("definition.pbir", ".platform")]
+    if not any(p["path"].startswith("definition/") for p in parts):
+        raise FabricError("Fabric returned the old single-file format (PBIR-Legacy), not PBIR. Nothing written.")
+    # Replace the definition folder wholesale, so pages and visuals deleted in the browser disappear here too.
+    shutil.rmtree(folder / "definition", ignore_errors=True)
+    with_ids = []
+    for p in parts:
+        target = folder / p["path"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = base64.b64decode(p["payload"])
+        target.write_bytes(data)
+        if any(set(g) - {"0", "-"} for g in GUID.findall(data.decode("utf-8", "replace"))):
+            with_ids.append(p["path"])
+    return {"report": REPORT_NAME, "files_written": len(parts), "folder": folder.relative_to(REPO_ROOT).as_posix(),
+            "files_with_ids": with_ids,
+            "next": "git diff fabric/ (check files_with_ids), commit on a branch, pull request to main"}
+
+
 # --------------------------------------------------------------------------- main
 
 def main() -> None:
@@ -230,12 +264,21 @@ def main() -> None:
     ap.add_argument("--capacity", help="capacity display name for a new workspace (saved to .env)")
     ap.add_argument("--skip-refresh", action="store_true", help="don't refresh (frame) the semantic model")
     ap.add_argument("--allow-prod", action="store_true", help="required for --env prod")
+    ap.add_argument("--export-report", action="store_true",
+                    help="write the report from Fabric back into fabric/ instead of deploying")
     args = ap.parse_args()
 
     cfg = env_config(args.env)
     steps: dict = {}
     summary: dict = {"ok": False, "env": args.env, "workspace": cfg["workspace"], "steps": steps}
     try:
+        if args.export_report:
+            del summary["steps"]
+            client = FabricClient(TokenCache())
+            summary["export"] = export_report(client, client.workspace(cfg["workspace"])["id"])
+            summary["ok"] = True
+            finish(summary)
+
         if args.env == "prod" and not args.allow_prod:
             raise FabricError("deploying to prod needs --allow-prod (.\\tasks.ps1 deploy -Env prod -Yes)")
         items = fabric_items()
@@ -252,10 +295,9 @@ def main() -> None:
         steps["provision"] = prov["steps"]
 
         git = git_state(client, ws_id)
-        if git != "NotConnected" and not cfg.get("git_sync"):
-            raise FabricError(f"{cfg['workspace']} is connected to Git ({git}) but has git_sync: false. Only the "
-                              "sandbox is Git-connected (ADR 0003): disconnect it in Workspace settings > Git "
-                              "integration, then deploy again.")
+        if git != "NotConnected":
+            raise FabricError(f"{cfg['workspace']} is connected to Git ({git}). It is deployed from main only "
+                              "(ADR 0003): disconnect it in Workspace settings > Git integration, then deploy again.")
 
         running = running_items(client, ws_id)
         if running:
@@ -271,14 +313,10 @@ def main() -> None:
         steps["dbt_job"] = action
 
         # 3. fabric/ with fabric-cicd
-        if git == "NotConnected":
-            conn_id, found = dbt_connection_id(client, cfg, ws_id)
-            log(f"[3/4] Publishing fabric/ ({len(items)} items) with fabric-cicd; dbt connection: {found}")
-            steps["fabric"] = publish_fabric(client, ws_id, args.env, items, conn_id, tutorial_items(client, ws_id))
-            steps["fabric"]["dbt_connection"] = found
-        else:
-            log(f"[3/4] Skipped: {cfg['workspace']} is connected to Git; update it from Git in Fabric")
-            steps["fabric"] = f"skipped: workspace connected to Git ({git}); use Source control > Update"
+        conn_id, found = dbt_connection_id(client, cfg, ws_id)
+        log(f"[3/4] Publishing fabric/ ({len(items)} items) with fabric-cicd; dbt connection: {found}")
+        steps["fabric"] = publish_fabric(client, ws_id, args.env, items, conn_id, tutorial_items(client, ws_id))
+        steps["fabric"]["dbt_connection"] = found
 
         # 4. Post-steps
         log("[4/4] Post-steps")
@@ -294,7 +332,7 @@ def main() -> None:
         else:
             log(f"Refreshing {MODEL_NAME}")
             steps["refresh"] = refresh_model(client, ws_id, model["id"])
-        report = client.item(ws_id, "reports", "LPB Sales and Distribution", required=False)
+        report = client.item(ws_id, "reports", REPORT_NAME, required=False)
         if report is not None:
             summary["report_url"] = f"https://app.fabric.microsoft.com/groups/{ws_id}/reports/{report['id']}"
 

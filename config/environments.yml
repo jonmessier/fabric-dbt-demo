@@ -13,21 +13,14 @@ items:            # same item names in every workspace
 warehouse_schemas: [ref, silver, snapshots, gold, audit]
 landing_path: Files/landing          # inside lh_bronze
 
+# Every workspace is deployed from main by scripts/deploy.py and is never connected to Git (ADR 0003).
 environments:
   dev:
     workspace: LPB-Data-Dev
-    git_sync: false                  # never git-synced: deployed from main by scripts/deploy.py (ADR 0003)
-  sandbox:
-    workspace: LPB-Data-Sandbox
-    git_sync: true                   # the one Git-connected workspace: edit in Fabric, commit to ws/sandbox,
-    git_branch: ws/sandbox           # promote by PR to main (ADR 0003). scripts/deploy.py builds it first.
-    git_directory: fabric            # connect it in the Fabric UI: repo jonmessier/fabric-dbt-demo
   test:
     workspace: LPB-Data-Test
-    git_sync: false                  # deployed by scripts/deploy.py (fabric-cicd)
   prod:
     workspace: LPB-Data-Prod
-    git_sync: false
 
 identity:
   app_registration: app-lpb-fabric-cicd

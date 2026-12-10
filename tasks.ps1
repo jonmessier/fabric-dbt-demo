@@ -20,7 +20,7 @@ param(
     [string]$Task = 'help',
 
     [Alias('Env')]
-    [ValidateSet('dev', 'sandbox', 'test', 'prod')]
+    [ValidateSet('dev', 'test', 'prod')]
     [string]$Environment = 'dev',
 
     [int]$Days = 1,
@@ -116,7 +116,7 @@ try {
         'help' {
             Write-Host @"
 
-  Larkspur & Pine demo tasks        usage: .\tasks.ps1 <task> [-Env dev|sandbox|test|prod]
+  Larkspur & Pine demo tasks        usage: .\tasks.ps1 <task> [-Env dev|test|prod]
 
   Local
     prereqs        Check tools, sign-in and .env
@@ -145,7 +145,8 @@ try {
     deploy         Deploy the environment from the repo (scripts\deploy.py, ADR 0003): setup, dbt job,
                    then fabric\ (notebooks, pl_daily_load, semantic model, report) with fabric-cicd,
                    Teams webhook copy and model refresh. -Env prod also needs -Yes.
-                   -Env sandbox: fabric\ only until LPB-Data-Sandbox is connected to Git (ws/sandbox)
+    export-report  Write the report as styled in the browser back into fabric\ (scripts\deploy.py
+                   --export-report), to commit on a branch. Deploys nothing
     setup          Create workspace, lakehouse, warehouse, schemas only; writes FABRIC_SQL_ENDPOINT
                    (-Capacity "<name>" saves the capacity to .env on first run)
     bronze         Upload data\landing to lh_bronze and run nb_ingest_bronze
@@ -312,6 +313,9 @@ Run again with -Yes to do it.
             if ($Capacity) { $a += @('--capacity', $Capacity) }
             if ($Environment -eq 'prod' -and $Yes) { $a += '--allow-prod' }
             Invoke-Script 'deploy.py' $a
+        }
+        'export-report' {
+            Invoke-Script 'deploy.py' @('--env', $Environment, '--export-report')
         }
         'teardown' { Write-NotYet 'Phase 7' 'scripts\teardown.py' }
         default {

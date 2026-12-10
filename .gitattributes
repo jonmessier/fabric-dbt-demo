@@ -3,6 +3,6 @@
 tutorials/**/*.ipynb filter=nbstripout diff=ipynb
 tutorials/rendered/*.ipynb -filter -diff
 
-# fabric/ is deployed from the working tree and synced with Fabric, which writes LF. Keep LF on Windows
-# checkouts too, or every line differs on the next sandbox commit (docs/SPIKE.md item 29).
+# fabric/ is deployed from the working tree, and Fabric (and --export-report) writes LF. Keep LF on Windows
+# checkouts too, or every line differs after an export (docs/SPIKE.md item 29).
 fabric/** text=auto eol=lf
