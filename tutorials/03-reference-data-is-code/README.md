@@ -1,6 +1,6 @@
 # 03 · Reference data is code
 
-📺 Video: *(link coming soon)* · Notebook: [03-reference-data-is-code.ipynb](03-reference-data-is-code.ipynb)
+📺 Video: [Reference data is code on YouTube](https://youtu.be/aU0J__8Z34k) · Notebook: [03-reference-data-is-code.ipynb](03-reference-data-is-code.ipynb)
 · With outputs: [rendered/03-reference-data-is-code.ipynb](../rendered/03-reference-data-is-code.ipynb)
 
 **The one command to remember:**
