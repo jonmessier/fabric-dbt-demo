@@ -8,7 +8,7 @@ A demonstration of dbt on Microsoft Fabric built like a real client engagement, 
 - **Silver**: Warehouse `wh_analytics`, schemas `ref` (seeds), `silver` (stg_/int_), `snapshots`. Built by dbt.
 - **Gold**: Warehouse `wh_analytics.gold`, star schema (dim_/fct_), contracts enforced. Built by dbt. A semantic model reads only Gold.
 - **Audit**: `wh_analytics.audit`, stored test failures + `dbt_run_log`.
-- Environments: workspaces `LPB-Data-Dev|Test|Prod` are deployed from `main` by `.\tasks.ps1 deploy` (`scripts/deploy.py`, fabric-cicd) and are **never connected to Git**. `LPB-Data-Sandbox` is the one Git-connected workspace (branch `ws/sandbox`, folder `fabric/`); its changes reach `main` by pull request (ADR 0003).
+- Environments: workspaces `LPB-Data-Dev|Test|Prod` are deployed from `main` by `.\tasks.ps1 deploy` (`scripts/deploy.py`, fabric-cicd). No workspace is connected to Git; every change reaches `main` by pull request (ADR 0003). The user's DP-700 study workspace (formerly `LPB-Data-Sandbox`) is not part of this project: leave it alone.
 
 ## Repo layout
 | Path | What |
@@ -16,7 +16,7 @@ A demonstration of dbt on Microsoft Fabric built like a real client engagement, 
 | `dbt/` | the dbt project; published as the dbt job `dbt_lpb` by `scripts/dbt_job.py` |
 | `fabric/` | Fabric items in Fabric's Git format: notebooks `nb_*`, pipeline `pl_daily_load`, semantic model, report; `parameter.yml` (fabric-cicd) |
 | `scripts/` | provisioning, deploy, data generator, bronze load, pipeline run, tutorials, lineage |
-| `config/environments.yml` | workspace and item names per environment (`dev`, `sandbox`, `test`, `prod`); no IDs |
+| `config/environments.yml` | workspace and item names per environment (`dev`, `test`, `prod`); no IDs |
 | `tutorials/` | explainer notebooks (folder `Tutorials` in Fabric, deployed by `scripts/tutorials.py`) |
 | `docs/` | `DESIGN.md`, `SPIKE.md`, `BRONZE.md`, `DEMO_SCRIPT.md`, `DEV_WALKTHROUGH.md`, `decisions/` (ADRs) |
 
@@ -33,7 +33,8 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 | Task | Command |
 |---|---|
 | Check prerequisites | `.\tasks.ps1 prereqs` |
-| Deploy an environment (provision, dbt job, `fabric/`, webhook, model refresh) | `.\tasks.ps1 deploy -Env dev` (`sandbox`, `test`; `prod` needs `-Yes`) |
+| Deploy an environment (provision, dbt job, `fabric/`, webhook, model refresh) | `.\tasks.ps1 deploy -Env dev` (`test`; `prod` needs `-Yes`) |
+| Pull the report styled in the browser back into `fabric/` | `.\tasks.ps1 export-report -Env dev` (deploys nothing; commit the result on a branch) |
 | Provision only (workspace, lakehouse, warehouse, schemas) | `.\tasks.ps1 setup -Env dev` |
 | Build the venv | `.\tasks.ps1 venv` |
 | Generate data / load bronze | `.\tasks.ps1 data` (`-Clean`, `-Force`, `-WriteSeeds`) · `.\tasks.ps1 bronze -Env dev` |
@@ -76,10 +77,10 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 - Seeds are business-owned reference data. Keep them small, sorted, with a `_seeds.yml` declaring column types.
 
 ## Fabric items (`fabric/`, ADR 0003)
-- One `<name>.<Type>` folder per item with its `.platform`, exactly as Fabric Git sync writes it. Only **Notebook, DataPipeline, SemanticModel, Report**: `deploy.py` refuses anything else. The lakehouse, warehouse, dbt job (`dbt/`) and tutorial notebooks (`tutorials/`) are deployed by their own scripts and never committed from a workspace.
-- IDs: `main` holds zero GUIDs (the sandbox commits its own); `fabric/parameter.yml` rewrites them per environment with regex rules and `$workspace`/`$items`/`$ENV` lookups. **No literal IDs in `parameter.yml`** (`deploy.py` checks). Pipeline activities reference notebooks by their `.platform` `logicalId`; keep those.
+- One `<name>.<Type>` folder per item with its `.platform`, in Fabric's Git format. Only **Notebook, DataPipeline, SemanticModel, Report**: `deploy.py` refuses anything else. The lakehouse, warehouse, dbt job (`dbt/`) and tutorial notebooks (`tutorials/`) are deployed by their own scripts.
+- IDs: `main` holds zero GUIDs; `fabric/parameter.yml` rewrites them per environment with regex rules and `$workspace`/`$items`/`$ENV` lookups. **No literal IDs in `parameter.yml`** (`deploy.py` checks). Pipeline activities reference notebooks by their `.platform` `logicalId`; keep those.
 - Keep Fabric's bytes (`.editorconfig`, `.gitattributes` = LF): a blank line in a notebook MARKDOWN cell is `# ` with the trailing space (a bare `#` is mangled, SPIKE item 29), and most JSON/TMDL files have no final newline.
-- **Dev is never git-synced** (nor Test/Prod; `deploy.py` stops if one is connected). To edit an item in the Fabric UI, use the sandbox: `.\tasks.ps1 deploy -Env sandbox` once, connect `LPB-Data-Sandbox` to branch `ws/sandbox` / folder `fabric` in the UI, edit, commit there, open a PR `ws/sandbox` → `main`, merge, `.\tasks.ps1 deploy -Env dev`. Hand edits to `fabric/` on a branch work the same way. Walkthrough: `docs/DEV_WALKTHROUGH.md` 6.5.
+- **No workspace is connected to Git** (`deploy.py` stops if the target is). Edit `fabric/` files on a branch, `.\tasks.ps1 deploy -Env dev`, PR to `main`. Report styling: edit in Dev's browser, then `.\tasks.ps1 export-report -Env dev` and commit. Walkthrough: `docs/DEV_WALKTHROUGH.md` 6.5.
 - The pipeline's dbt activity connection is tenant-level (per identity): `deploy.py` takes it from config `dbt_connection`, else the deployed pipeline, else the only `DataBuildToolJob` connection you can see.
 
 ## Power BI (`fabric/LPB Analytics.SemanticModel`, `fabric/LPB Sales and Distribution.Report`)
@@ -87,7 +88,7 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 - `expressions.tmdl`'s OneLake URL holds zero IDs on `main`; `parameter.yml` fills in workspace and warehouse. `definition.pbir` stays `byPath`; fabric-cicd switches it to `byConnection` on deploy.
 - Tables use business names (`Sales`, `Depletions`, ...) mapped to gold models in each partition's `entityName`. A gold column rename must be mirrored in the table's `sourceColumn`, or the model breaks (the dbt exposure `lpb_semantic_model` shows what is affected).
 - Measures live on their fact table. Brand is reached through Product for line-level facts (snowflake) so no fact has two paths to Brand.
-- Visual changes: prefer editing the report in the sandbox and committing to `ws/sandbox`; hand edits to visual JSON must validate against the `$schema` in each file.
+- Visual changes: prefer styling the report in the browser in Dev and `.\tasks.ps1 export-report -Env dev`; hand edits to visual JSON must validate against the `$schema` in each file.
 
 ## Scripts
 - Python scripts in `scripts/` are idempotent, non-interactive (flags, not prompts), take `--env`, and print a final one-line JSON summary (`{"ok": true, ...}`) so results are easy to parse.
@@ -98,6 +99,6 @@ Use `.\tasks.ps1` as the entry point (`.\tasks.ps1 help` lists everything; tasks
 - Do run `dbt parse` after editing YAML and build the smallest selection that proves the change.
 - Do update `docs/DESIGN.md` (and add an ADR in `docs/decisions/`) when a design decision changes.
 - Do record spike findings in `docs/SPIKE.md`.
-- Remotes: `personal` = github.com/jonmessier/fabric-dbt-demo (public; `main` tracks it). `fulton` = the original JMFultonAnalytics/dbt-tutorial template: never push there. Commit freely on a branch, but `git push` only when the user asks. Never connect Dev, Test or Prod to Git; only `LPB-Data-Sandbox` is (branch `ws/sandbox`), and connecting it is the user's step in the Fabric UI. From the sandbox, commit only `fabric/` items of the four types (ADR 0003). GitHub Actions are still not set up; ask before adding them.
+- Remotes: `personal` = github.com/jonmessier/fabric-dbt-demo (public; `main` tracks it). `fulton` = the original JMFultonAnalytics/dbt-tutorial template: never push there. Commit freely on a branch, but `git push` only when the user asks. Never connect a workspace to Git (ADR 0003). GitHub Actions are still not set up; ask before adding them.
 - Don't run anything against `LPB-Data-Prod` unless explicitly asked.
-- Change Fabric items in the repo (`fabric/`, `dbt/`, `scripts/`) or in the sandbox, and redeploy with `.\tasks.ps1 deploy`; edits made in Dev's Fabric UI are overwritten by the next deploy.
+- Change Fabric items in the repo (`fabric/`, `dbt/`, `scripts/`) and redeploy with `.\tasks.ps1 deploy`; edits made in Dev's Fabric UI are overwritten by the next deploy.

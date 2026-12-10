@@ -22,7 +22,7 @@ The full design is in [docs/DESIGN.md](docs/DESIGN.md). Working rules for Claude
 | 4 | Bronze ingest notebook, landing zone, `advance-day` | done, runs in Fabric |
 | 5 | dbt staging, snapshot, intermediate and gold (13 models with contracts), audit run log, 16 unit tests | done, runs on Fabric |
 | 6 | dbt job and daily pipeline (ingest, freshness, dbt, Teams alert) in Dev | done; GitHub Actions CI not set up |
-| 7 | Deploy from the repo (`.\tasks.ps1 deploy`, fabric-cicd) and the Git-connected sandbox ([ADR 0003](docs/decisions/0003-git-sync-sandbox-branch.md)) | Dev deployed with it; Sandbox, Test and Prod not created yet |
+| 7 | Deploy from the repo (`.\tasks.ps1 deploy`, fabric-cicd; [ADR 0003](docs/decisions/0003-deploy-fabric-items-from-main.md)) | Dev deployed with it; Test and Prod not created yet |
 | 8 | Direct Lake semantic model and report on gold | done |
 | 9 | Demo script, reset, rehearsal | reset written |
 
@@ -53,10 +53,10 @@ the dbt job from `dbt/`, and the items in `fabric/` (notebooks, the daily pipeli
 with fabric-cicd. Then `.\tasks.ps1 bronze -Env dev` loads the data and `.\tasks.ps1 pipeline -Env dev -Run` runs
 the daily load.
 
-`main` is what runs, and `LPB-Data-Dev`, Test and Prod are never connected to Git. To change a notebook, the
-pipeline or the report in the Fabric UI, work in the Git-connected sandbox `LPB-Data-Sandbox` (branch
-`ws/sandbox`), commit there, and merge to `main` by pull request ([ADR 0003](docs/decisions/0003-git-sync-sandbox-branch.md),
-[walkthrough](docs/DEV_WALKTHROUGH.md)).
+`main` is what runs, and no workspace is connected to Git. To change a notebook, the pipeline or the semantic
+model, edit its files in `fabric/` on a branch and merge to `main` by pull request. The report can be styled in
+the browser in Dev and pulled back into `fabric/` with `.\tasks.ps1 export-report -Env dev`
+([ADR 0003](docs/decisions/0003-deploy-fabric-items-from-main.md), [walkthrough](docs/DEV_WALKTHROUGH.md) 6.5).
 
 ## The generated data
 

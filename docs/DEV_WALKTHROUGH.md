@@ -464,7 +464,7 @@ page reads.
 
 | Task | What it does |
 |---|---|
-| `deploy -Env dev` | Deploys the whole environment from the repo (`scripts/deploy.py`, ADR 0003): workspace and warehouse schemas, the dbt job, then everything in `fabric\` (notebooks, `pl_daily_load`, semantic model, report) with fabric-cicd, the Teams webhook URL and a model refresh. `-Env sandbox` builds the Git-connected sandbox (section 6.5) |
+| `deploy -Env dev` | Deploys the whole environment from the repo (`scripts/deploy.py`, ADR 0003): workspace and warehouse schemas, the dbt job, then everything in `fabric\` (notebooks, `pl_daily_load`, semantic model, report) with fabric-cicd, the Teams webhook URL and a model refresh. `export-report -Env dev` pulls the report styled in the browser back into `fabric\` (section 6.5) |
 | `dbt-job -Env dev` | Publishes only `dbt\` as the Fabric dbt job `dbt_lpb` (`scripts/dbt_job.py`); `-Run` also runs it and prints the results |
 | `pipeline -Env dev` | Copies the Teams webhook URL to the lakehouse (`scripts/pipeline.py`); `-Run` uploads new landing files, runs the pipeline and prints each activity |
 
@@ -530,22 +530,23 @@ Claude Code slash commands (`.claude/commands/`): `/new-staging-model`, `/new-ma
 
 `reset` refuses prod. Nothing deletes the workspace yet (`teardown` is phase 7).
 
-### 6.5 Editing Fabric items: the sandbox (ADR 0003)
+### 6.5 Editing Fabric items (ADR 0003)
 
-`main` is what runs: `LPB-Data-Dev` (later Test and Prod) is deployed from it by `.\tasks.ps1 deploy` and is
-**never connected to Git**. To change a notebook, the pipeline, the semantic model or the report in the Fabric
-UI, use the sandbox:
+`main` is what runs: `LPB-Data-Dev` (later Test and Prod) is deployed from it by `.\tasks.ps1 deploy`, and no
+workspace is connected to Git. Anything edited in Dev's Fabric UI is overwritten by the next deploy, so every
+change goes through the repo:
 
-1. Once: `.\tasks.ps1 deploy -Env sandbox` builds `LPB-Data-Sandbox` from `main` (warehouse, dbt job, the
-   `fabric\` items). Then, in the sandbox's Workspace settings > Git integration, connect it to GitHub,
-   branch `ws/sandbox` (branched from `main`), folder `fabric`. The first sync shows the sandbox's own IDs in
-   the files; that's expected, `fabric/parameter.yml` rewrites them on every deploy.
-2. Edit in the sandbox, then Source control > Commit. The commit lands on `ws/sandbox`.
-3. Open a pull request `ws/sandbox` → `main` on GitHub, review it (ignore ID-only lines), merge.
-4. `.\tasks.ps1 deploy -Env dev` publishes the merged `fabric\` to Dev.
+1. On a branch, edit the files in `fabric\`: `notebook-content.py` for a notebook, `pipeline-content.json` for
+   `pl_daily_load`, the `.tmdl` files for the semantic model. Keep Fabric's bytes (`.editorconfig`): `# ` with a
+   trailing space for a blank line in a notebook markdown cell, no final newline in most JSON and TMDL files.
+2. `.\tasks.ps1 deploy -Env dev` and check the change in Dev.
+3. Commit, open a pull request to `main`, merge.
 
-Commit only items under `fabric/`'s four types (Notebook, DataPipeline, SemanticModel, Report). The sandbox will
-also list `lh_bronze`, `wh_analytics`, `dbt_lpb` and the tutorial notebooks as uncommitted: leave them; they are
-deployed by their own scripts, and `deploy.py` refuses a `fabric\` folder that holds them. Change the dbt
-project in `dbt\`, not in the sandbox's dbt job. After a merge, update the sandbox from Git (Source control >
-Update) before editing again; `deploy -Env sandbox` skips `fabric\` once the sandbox is connected.
+The report is easier to style in the browser: edit it in Dev (report > Edit), save, then
+`.\tasks.ps1 export-report -Env dev` writes the service's version back into
+`fabric\LPB Sales and Distribution.Report` (pages and visuals deleted in the browser are deleted there too;
+`definition.pbir` and `.platform` stay as they are). Check `git diff fabric\`, then commit on a branch as above.
+Export before the next deploy, or the browser edits are lost.
+
+The dbt project, the lakehouse and warehouse, and the tutorial notebooks are not in `fabric\`: change them in
+`dbt\`, the scripts or `tutorials\`.

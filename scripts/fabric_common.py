@@ -42,7 +42,7 @@ def load_config() -> dict:
     return yaml.safe_load(CONFIG_FILE.read_text(encoding="utf-8"))
 
 
-# Environment names for every script's --env (dev, sandbox, test, prod): whatever config/environments.yml lists.
+# Environment names for every script's --env (dev, test, prod): whatever config/environments.yml lists.
 ENVIRONMENTS = list(load_config()["environments"])
 
 
