@@ -34,7 +34,7 @@ param(
     [switch]$WriteSeeds,
     [switch]$Force,
     [string]$Select,
-    [ValidateSet('01', '02')]
+    [ValidateSet('01', '02', '03')]
     [string]$Episode,
     [ValidateSet('status', 'skus', 'excise', 'undo')]
     [string]$Fix = 'status'
@@ -158,7 +158,7 @@ try {
 
   Tutorials (tutorials\README.md)
     tutorials        Run the tutorial notebooks locally and write scrubbed copies with outputs to
-                     tutorials\rendered (-Episode 01|02 = one episode). Installs
+                     tutorials\rendered (-Episode 01|02|03 = one episode). Installs
                      tutorials\requirements-tutorials.txt into .venv and registers the "dbt-tutorial" kernel
     tutorials-deploy Upload nb_tutorial_setup and the episodes to the workspace folder "Tutorials"
                      (-Run = also run the episodes in Fabric and report setup time and each step)

@@ -14,8 +14,9 @@ Load the seed, run its tests, and rebuild everything that uses it.
 ## What you'll learn
 
 - How a missing mapping hides real volume: Cranberry Bog Sour launched, Badger Ridge's product codes were
-  added to the distributor SKU cross-reference seed, Northland's and Hawkeye's weren't. Their depletions land
-  on the `UNMAPPED` product, and the `relationships` tests and a gold check warn.
+  added to the distributor SKU cross-reference seed, Northland's weren't. Northland's depletions land on the
+  `UNMAPPED` product, and a `relationships` test and a gold check warn. (Hawkeye's codes are missing too, but
+  its September report is the demo's late file and hasn't arrived yet; episode 07 is about that file.)
 - How to find the missing codes (`int_depletions_mapped` where `is_sku_mapped = 0`) and what they should map
   to (the ERP item master).
 - What a seed is: a CSV in the project, in git, declared in YAML with a description, column types and tests.

@@ -1,7 +1,7 @@
 """Run the tutorial notebooks locally (rendered copies for GitHub) or deploy them to Fabric.
 
-    python scripts/tutorials.py run    --env dev [--episode 01|02]
-    python scripts/tutorials.py deploy --env dev [--run] [--episode 01|02] [--timeout 1800]
+    python scripts/tutorials.py run    --env dev [--episode 01|02|03]
+    python scripts/tutorials.py deploy --env dev [--run] [--episode 01|02|03] [--timeout 1800]
 
 run     Executes tutorials/<episode>/<episode>.ipynb with papermill on the "dbt-tutorial" kernel (registered
         here if needed, on .venv, with the _tutorial extension that makes `%run nb_tutorial_setup` work
@@ -40,7 +40,8 @@ SETUP_NB = TUTORIALS / "nb_tutorial_setup.ipynb"
 HELPERS = TUTORIALS / "_tutorial.py"
 REQUIREMENTS = TUTORIALS / "requirements-tutorials.txt"
 EPISODES = {"01": TUTORIALS / "01-why-dbt" / "01-why-dbt.ipynb",
-            "02": TUTORIALS / "02-build-only-what-you-need" / "02-build-only-what-you-need.ipynb"}
+            "02": TUTORIALS / "02-build-only-what-you-need" / "02-build-only-what-you-need.ipynb",
+            "03": TUTORIALS / "03-reference-data-is-code" / "03-reference-data-is-code.ipynb"}
 KERNEL = "dbt-tutorial"
 FOLDER = "Tutorials"
 HELPER_IMPORT = "from _tutorial import *"

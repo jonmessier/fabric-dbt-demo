@@ -7,8 +7,8 @@ dbt project the nightly pipeline runs.
 | # | Episode | Remember | Video | Notebook | With outputs |
 |---|---|---|---|---|---|
 | 01 | [Why dbt?](01-why-dbt/README.md) | Every model is a `SELECT`; `ref()` draws the map | [**▶ Watch**](https://youtu.be/DCbHedoZBss)| [01-why-dbt.ipynb](01-why-dbt/01-why-dbt.ipynb) | [rendered](rendered/01-why-dbt.ipynb) |
-| 02 | [Build only what you need](02-build-only-what-you-need/README.md) | `dbt build -s my_model+` | **▶ Watch**(https://youtu.be/974_zCQQJgY)  | [02-build-only-what-you-need.ipynb](02-build-only-what-you-need/02-build-only-what-you-need.ipynb) | [rendered](rendered/02-build-only-what-you-need.ipynb) |
-| 03 | *(coming soon)* | | | | |
+| 02 | [Build only what you need](02-build-only-what-you-need/README.md) | `dbt build -s my_model+` | [**▶ Watch**](https://youtu.be/974_zCQQJgY) | [02-build-only-what-you-need.ipynb](02-build-only-what-you-need/02-build-only-what-you-need.ipynb) | [rendered](rendered/02-build-only-what-you-need.ipynb) |
+| 03 | [Reference data is code](03-reference-data-is-code/README.md) | `dbt build -s my_seed+` | (link coming soon) | [03-reference-data-is-code.ipynb](03-reference-data-is-code/03-reference-data-is-code.ipynb) | [rendered](rendered/03-reference-data-is-code.ipynb) |
 | 04 | *(coming soon)* | | | | |
 
 ## Just reading?
@@ -56,7 +56,7 @@ Needs the repo's usual setup: `.venv` (`.\tasks.ps1 venv`), ODBC Driver 18, `az 
 main README). Then:
 
 ```powershell
-.\tasks.ps1 tutorials -Env dev              # both episodes
+.\tasks.ps1 tutorials -Env dev              # every episode
 .\tasks.ps1 tutorials -Env dev -Episode 02  # one episode
 ```
 
@@ -79,6 +79,7 @@ tutorials/
   _tutorial.py                 the helpers; pasted into nb_tutorial_setup when deployed to Fabric
   01-why-dbt/                  episode notebook + README
   02-build-only-what-you-need/
+  03-reference-data-is-code/
   rendered/                    executed, scrubbed copies with outputs (written by .\tasks.ps1 tutorials)
   .tmp/                        local scratch (gitignored)
 ```
